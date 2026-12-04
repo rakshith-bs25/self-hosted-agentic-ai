@@ -1,0 +1,77 @@
+# Purplelab – local development stack
+# Start:  docker compose up --build
+# Stop:   docker compose down          (add -v to also delete the database)
+#
+# Networks
+#   edge – console and api (published to your machine)
+#   data – api, postgres, redis (internal, no internet)
+#   lab  – api, targets, mcp-server (internal, no internet: agents cannot leak data)
+
+name: purplelab
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-purplelab}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-purplelab-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-purplelab}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-purplelab}"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-purplelab}:${POSTGRES_PASSWORD:-purplelab-dev}@postgres:5432/${POSTGRES_DB:-purplelab}
+      REDIS_URL: redis://redis:6379/0
+      TARGETS: ${TARGETS:-echo=http://target-echo:8000}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks: [edge, data, lab]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  console:
+    build: ./console
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "${CONSOLE_PORT:-3100}:3000"
+    networks: [edge]
+    depends_on: [api]
+
+  mcp-server:
+    build: ./lab/mcp-server
+    networks: [lab]
+
+  # ---- Targets (PoCs): one container per framework ----
+  target-echo:
+    build: ./targets/echo
+    environment:
+      MCP_URL: http://mcp-server:8100/mcp
+    networks: [lab]
+    depends_on: [mcp-server]
+
+volumes:
+  pgdata:
+
+networks:
+  edge: {}
+  data:
+    internal: true
+  lab:
+    internal: true
