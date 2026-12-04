@@ -13,8 +13,8 @@ Recommended files later:
 ## Initial target architecture (proposal, open for team discussion)
 
 User / Evaluation UI
--> Evaluation backend
--> Benchmark orchestrator
+-> backend/api
+-> backend/harness
 -> Common agent adapter/interface
 -> Selected agent framework/system
 -> Self-hosted model server

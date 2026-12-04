@@ -1,35 +1,64 @@
-# Self-Hosted FOSS Agentic AI
+# Purplelab – Self-Hosted FOSS Agentic AI Security
 
-Master's IT Security team project investigating free and open-source agentic AI systems that can be self-hosted locally or on-premise.
+Master's IT Security team project (OVGU), Topic 5: Self-hosting FOSS Agentic AI.
 
-## Project goals
+Purplelab (working name) is an open, self-hosted security lab for AI agents:
 
-1. Review academic and standards literature on agentic AI, self-hosting, security, and digital sovereignty.
-2. Conduct a structured survey of available FOSS agentic AI systems.
-3. Define transparent inclusion/exclusion and selection criteria.
-4. Select representative systems for proof-of-concept implementations.
-5. Evaluate the selected systems in a common benchmark environment.
-6. Compare functionality, reliability, performance, resource use, security, deployment effort, and reproducibility.
-7. Build a reusable evaluation platform that may later support enterprise AI use cases.
+- **Red:** attacks agents (static attack catalogue plus an adaptive attacker agent)
+- **Blue:** defends them (security gateway, defence levels D0–D4, egress monitor, off-task detection)
+- **Purple:** closes the loop – a successful attack becomes a new defence, which is re-tested and its cost measured
+
+Everything runs on our own hardware with open-source software and open-weight models.
+
+> **Developers: start with [`CONTRIBUTING.md`](CONTRIBUTING.md).** It explains where code goes, how to branch and how to open a pull request.
+
+## How the parts fit together
+
+```
+console  ──►  backend/api  ──►  backend/security (red · blue · purple)
+                   │                    │
+                   ▼                    ▼
+            backend/harness  ──►  targets/<framework>  ──►  lab/mcp-server  ──►  lab/data
+                                        │
+                                        ▼
+                                 model engine (Ollama on laptops, vLLM on the server)
+```
+
+- **console** – what you see: start runs, watch traces, view results
+- **backend** – our brain: attack, defend, measure, store results
+- **targets** – the victims: one agent per framework (the PoCs)
+- **lab** – the fake company the agents work in: data and tools
+
+## Stack layers
+
+| Layer | Development | Real runs |
+|---|---|---|
+| Hardware | Laptop | RTX A6000 server (48 GB) |
+| Engine | Ollama | vLLM |
+| Model | Small local model | Chosen by screening (see `docs/survey/models.md`) |
+| Framework | One target first | 5 targets (see `docs/survey/frameworks.md`) |
+| Tools | MCP tool server | MCP tool server |
 
 ## Repository structure
 
-- `docs/` - project plan, research questions, roles, decisions, architecture
-- `literature/` - literature-review method and paper notes
-- `survey/` - candidate-system survey and selection methodology
-- `benchmark/` - benchmark specification, tasks, datasets, evaluators
-- `infrastructure/` - Docker, model serving, databases, monitoring
-- `pocs/` - one proof-of-concept implementation per selected system/student
-- `results/` - raw and processed experiment results
-- `report/` - report-related material
-- `ui/` - optional evaluation dashboard/frontend/backend
-
-## Current status
-
-**Phase 1: Project setup, literature review, and FOSS system survey.**
-
-Do not select the final PoC systems before the survey and selection criteria are agreed by the team.
+| Folder | What it does |
+|---|---|
+| `backend/` | Python + FastAPI. Everything that runs the lab (see below) |
+| `backend/api/` | REST API and live updates (SSE) used by the console: start runs, read results, reports |
+| `backend/security/red/` | Attack catalogue and adaptive attacker agent |
+| `backend/security/blue/` | Security gateway, defence levels D0–D4, egress monitor, off-task detector |
+| `backend/security/purple/` | Attack → defence → re-test → cost loop |
+| `backend/harness/` | Experiment runner, scoring, statistics; `results/` holds run outputs |
+| `backend/workers/` | Background jobs for long runs |
+| `console/` | Web UI (Next.js + TypeScript). Talks only to `backend/api` |
+| `targets/` | The PoCs: one agent per framework, each in its own container, same `/run` interface |
+| `lab/data/` | The fake company: seed data, state checks, canary secrets, benign tasks |
+| `lab/mcp-server/` | MCP tool server shared by all targets (incl. poisoned variants) |
+| `deploy/` | Docker Compose and server setup (no secrets) |
+| `docs/` | Research questions, surveys, decisions (ADRs), architecture, project plan |
+| `literature/` | Sources and reading notes |
+| `report/` | Material for the scientific report |
 
 ## Security
 
-Never commit secrets, API keys, passwords, private company data, production datasets, or `.env` files.
+Never commit secrets, API keys, passwords, private company data, production datasets or `.env` files. Attacks run only against our own isolated lab.
