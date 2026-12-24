@@ -24,9 +24,10 @@ Why?
 ## Consequences
 What becomes easier/harder because of the decision?
 
-Potential early ADRs:
-- ADR-001 repository/project workflow
-- ADR-002 database choice
-- ADR-003 model-serving choice
-- ADR-004 system-selection methodology
-- ADR-005 benchmark adapter architecture
+## Decisions
+
+| ADR | Title | Status |
+|---|---|---|
+| [ADR-001](ADR-001-inference-engine.md) | Inference engine | Accepted (4 Dec 2026) |
+| ADR-002 | Models | Planned (screening, see `../survey/models.md`) |
+| [ADR-003](ADR-003-framework-selection.md) | Agent framework selection (five targets) | Proposed (23 Dec 2026, consolidated 24 Dec 2026) |

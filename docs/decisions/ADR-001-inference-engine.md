@@ -10,7 +10,7 @@ We need an engine to run open-weight models locally. Results must be reproducibl
 Ollama, llama.cpp, LM Studio, vLLM, SGLang, LMDeploy, TensorRT-LLM, TGI.
 
 ## Decision
-- **vLLM** on the RTX A6000 server for all reported results.
+- **vLLM** on the RTX 6000 Ada Generation (48 GB) server for all reported results.
 - **Ollama** on laptops for development only.
 
 ## Rationale

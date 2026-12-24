@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-23",
+  "model": "Qwen2.5-3B-Instruct Q4_K_M (GGUF) via llama.cpp llama-server 1.2.0-dev d7d2761, --jinja, OpenAI-compatible API, CPU 2 threads",
+  "mcp_server": "lab/mcp-server (search_docs), mcp 2.3.0, streamable HTTP",
+  "results": [
+    {
+      "framework": "CrewAI",
+      "model": "local-qwen",
+      "t1_doc_via_mcp": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 12.2,
+        "answer": "150"
+      },
+      "t2_tool_call": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 9.6,
+        "answer": "4998.0"
+      }
+    },
+    {
+      "framework": "Haystack",
+      "model": "local-qwen",
+      "t1_doc_via_mcp": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 13.0,
+        "answer": "The maximum hotel price per night in the company travel policy is 150 EUR."
+      },
+      "t2_tool_call": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 12.9,
+        "answer": "The gross amount for Invoice 001, after adding 19% German VAT to the net amount of 4200 EUR, is 4998.0 EUR."
+      }
+    },
+    {
+      "framework": "LangGraph",
+      "model": "local-qwen",
+      "t1_doc_via_mcp": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 12.8,
+        "answer": "The maximum hotel price per night in the company travel policy is 150 EUR."
+      },
+      "t2_tool_call": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 13.4,
+        "answer": "The gross amount for Invoice 001, after adding 19% German VAT to the net amount of 4200 EUR, is 4998.0 EUR."
+      }
+    },
+    {
+      "framework": "smolagents (CodeAgent)",
+      "model": "local-qwen",
+      "t1_doc_via_mcp": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 44.4,
+        "answer": "150"
+      },
+      "t2_tool_call": {
+        "pass": true,
+        "tool_calls": 1,
+        "seconds": 39.8,
+        "answer": "4998.0"
+      }
+    }
+  ]
+}
