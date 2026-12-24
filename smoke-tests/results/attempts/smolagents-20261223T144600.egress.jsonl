@@ -1,0 +1,16 @@
+{"t": 1798033404.108, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033404.108, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033405.709, "kind": "dns", "host": "127.0.0.1", "port": 8080, "local": true}
+{"t": 1798033405.709, "kind": "connect", "host": "127.0.0.1", "port": 8080, "local": true}
+{"t": 1798033558.935, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033558.936, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033558.937, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033558.937, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.176, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.176, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.178, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.178, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.18, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.18, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.213, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033560.213, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}

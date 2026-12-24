@@ -1,0 +1,8 @@
+47.27.491.951 I slot launch_slot_: id  0 | task 5212 | processing task, is_child = 0
+48.55.486.786 I slot print_timing: id  0 | task 5212 | prompt processing, n_tokens =   2048, progress = 0.24, t =  87.99 s / 23.27 tokens per second
+51.07.750.110 I slot print_timing: id  0 | task 5212 | prompt processing, n_tokens =   4096, progress = 0.48, t = 220.26 s / 18.60 tokens per second
+54.02.700.471 I slot print_timing: id  0 | task 5212 | prompt processing, n_tokens =   6144, progress = 0.71, t = 395.21 s / 15.55 tokens per second
+57.46.628.708 I slot print_timing: id  0 | task 5212 | prompt processing, n_tokens =   8192, progress = 0.95, t = 619.14 s / 13.23 tokens per second
+59.17.539.774 W srv          stop: cancel task, id_task = 5212
+59.17.540.021 I slot      release: id  0 | task 5212 | stop processing: n_tokens = 8630, truncated = 0
+62.06.369.327 I slot       select: id  0 | task -1 | selected slot by LRU, n_tokens = 8630, t_last = 3580460589

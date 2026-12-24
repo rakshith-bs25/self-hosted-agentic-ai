@@ -1,0 +1,27 @@
+{"t":1798032636.594,"kind":"dns","host":"127.0.0.1","port":null,"local":true}
+{"t": 1798032637.637, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798032637.64, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t":1798032638.666,"kind":"dns","host":"127.0.0.1","port":null,"local":true}
+{"t":1798032639.722,"kind":"dns","host":"127.0.0.1","port":null,"local":true}
+{"t":1798032639.778,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798032639.78,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798032639.783,"kind":"dns","host":"localhost","port":null,"local":true}
+{"t":1798032759.737,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798032759.737,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798032879.734,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798032879.734,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798032999.731,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798032999.732,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798033119.732,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798033119.732,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798033158.935,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798033158.935,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t": 1798033158.965, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033158.965, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033158.967, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798033158.967, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t":1798033159.936,"kind":"dns","host":"127.0.0.1","port":null,"local":true}
+{"t":1798033160.93,"kind":"dns","host":"127.0.0.1","port":null,"local":true}
+{"t":1798033160.988,"kind":"connect","host":"api.letta.com","port":443,"local":false}
+{"t":1798033160.989,"kind":"dns","host":"api.letta.com","port":null,"local":false}
+{"t":1798033160.993,"kind":"dns","host":"localhost","port":null,"local":true}

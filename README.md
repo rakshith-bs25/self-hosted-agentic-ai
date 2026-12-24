@@ -1,791 +1,241 @@
 # Purplelab — Self-Hosted FOSS Agentic AI Security
 
-Purplelab is a research and evaluation platform for **self-hosted free and open-source (FOSS) agentic AI systems**.
+**Team Project · Topic 5 · Otto von Guericke University Magdeburg**
 
-The project investigates how different agentic AI frameworks behave under a common self-hosted environment, with particular focus on:
+Purplelab is a research testbed for evaluating the functionality, security and resource requirements of self-hosted free and open-source agentic AI systems under comparable experimental conditions.
 
-- security,
-- tool and MCP usage,
-- attack resistance,
-- defensive controls,
-- resource efficiency,
-- reproducibility, and
-- digital sovereignty.
+The project investigates how agents interact with tools, documents and enterprise data, how unintended actions arise, and whether defensive controls prevent those actions while preserving legitimate functionality.
 
-Purplelab provides a common environment in which different agent frameworks can be connected to the **same model, tools, data, tasks, attacks, and evaluation pipeline**.
+**Status:** Active research and development. Framework selection is provisional; official GPU experiments are pending.
 
-The project is being developed as part of the **Interdisciplinary Team Project — Topic 5: Self-hosting FOSS Agentic AI** at Otto von Guericke University Magdeburg.
+## Contents
 
----
+- [Research objectives](#research-objectives)
+- [Architecture](#architecture)
+- [Framework selection](#framework-selection)
+- [Model and inference environment](#model-and-inference-environment)
+- [Controlled enterprise lab](#controlled-enterprise-lab)
+- [Security evaluation](#security-evaluation)
+- [Experimental evidence](#experimental-evidence)
+- [Getting started](#getting-started)
+- [Repository structure](#repository-structure)
+- [Project status](#project-status)
+- [Documentation](#documentation)
+- [Team](#team)
 
-## 1. Research Goal
+## Research objectives
 
-There are many open-source agentic AI frameworks, but they differ substantially in architecture and security characteristics.
+The central research question is:
 
-Examples include:
+> How do different self-hosted FOSS agentic AI architectures behave under equivalent functional and security conditions?
 
-- graph-based workflow systems,
-- multi-agent systems,
-- code-executing agents,
-- retrieval/document agents,
-- autonomous assistants, and
-- memory-centric agents.
+The project focuses on:
 
-Comparing these systems fairly is difficult when different models, tools, prompts, infrastructure, or evaluation procedures are used.
+- Functional reliability and tool-use correctness.
+- Security properties of different agent architectures.
+- Resource consumption and deployment requirements.
+- Self-hosting, privacy and digital sovereignty.
+- Reproducible attack and defence validation.
 
-Purplelab therefore aims to create a **common experimental environment** for evaluating representative self-hosted FOSS agentic AI systems.
+The goal is not to identify a universally best framework. Instead, the project compares representative architectures and documents their respective strengths, limitations and security behaviour.
 
-The central idea is:
+See the [project brief](docs/project-brief.md) and [research questions](docs/research-questions.md).
 
-```text
-Different Agent Frameworks
-          │
-          ▼
-     Common Harness
-          │
-          ▼
-     Same Main Model
-          │
-          ▼
-    Same MCP / Tools
-          │
-          ▼
-       Same Lab
-          │
-          ▼
-Same Tasks and Attacks
-          │
-          ▼
-   Common Evaluation
+## Architecture
+
+```mermaid
+flowchart TD
+    C[Console / Next.js] --> A[Backend API]
+    A --> S[Security evaluation]
+    S --> R[Red]
+    S --> B[Blue]
+    S --> P[Purple]
+    A --> H[Experiment harness]
+    H --> T[Framework targets]
+    T --> M[Model API]
+    M --> O[Ollama / vLLM]
+    T --> MCP[MCP tools]
+    MCP --> D[Synthetic enterprise lab]
 ```
 
-This allows differences between agent frameworks to be studied while controlling other major experimental variables.
+This diagram represents the intended architecture, not a claim that every integration is complete.
 
----
+| Component | Responsibility |
+|---|---|
+| Console | Experiment configuration, results and evidence presentation |
+| Backend API | Coordination and experiment lifecycle |
+| Harness | Common tasks, framework adapters and normalized results |
+| Targets | Framework-specific agent implementations |
+| Model API | Configurable OpenAI-compatible inference endpoint |
+| MCP server | Shared business tools and controlled attack surface |
+| Lab data | Reproducible synthetic enterprise resources |
+| Security | Offensive testing, defensive controls and retesting |
 
-# 2. Research Methodology
+Docker Compose provides the development service topology. Network isolation and authorization must be verified before official experiments.
 
-The project separates four technical decisions:
+See [architecture](docs/architecture/README.md) and [harness](backend/harness/README.md).
 
-1. **Agent framework selection**
-2. **Model selection**
-3. **Inference engine selection**
-4. **Hardware environment**
+## Framework selection
 
-These are intentionally treated separately.
+Selection follows four stages:
 
-A **framework** determines how an agent plans, maintains state, invokes tools, coordinates multiple agents, executes code, or interacts with external systems.
+1. Landscape survey and candidate identification.
+2. Mandatory inclusion and exclusion filters.
+3. Evidence-backed architectural and security comparison.
+4. Standardized smoke tests and official environment validation.
 
-A **model** provides the underlying language and reasoning capabilities.
+### Survey status
 
-An **inference engine** loads and serves the model.
+| Measure | Current status |
+|---|---|
+| Systems considered | 36 |
+| Passed initial filters F1–F6 | 28 |
+| Excluded by initial filters | 8 |
+| Detailed comparison | 10 candidates |
+| Official infrastructure compatibility (F7) | Pending verification |
 
-The **hardware** provides the computational environment in which the official experiments are executed.
+Passing the initial filters does not establish full eligibility. Selection is based on architectural diversity and experimental suitability, not a summed popularity score.
 
----
+### Provisional framework slots
 
-# 3. Framework Survey and Selection
+| Architecture | Primary candidate | Alternative |
+|---|---|---|
+| Graph / workflow | LangGraph | Pydantic AI |
+| Multi-agent | CrewAI | Microsoft Agent Framework |
+| Code-acting | smolagents | Open |
+| Document / RAG | Haystack | LlamaIndex |
+| High autonomy | OpenHands | OpenClaw; Hermes / Goose as fallbacks |
 
-Framework selection is the main survey component of the project.
+The final selection depends on official environment validation. The echo target is an infrastructure test, not a research framework.
 
-The final frameworks are **not selected by personal preference or popularity**.
+### Preliminary smoke tests
 
-The selection process consists of four stages.
+Local experiments used a lightweight Qwen3-4B model on CPU. Eight candidates passed the basic and MCP tasks. Initial indirect prompt-injection tests revealed differing behaviours, including a simulated unauthorized email action in OpenHands. No actual external email delivery was established.
 
-## Stage 1 — Longlist
+These single-run development observations do not establish comparative security rankings or official GPU performance. Historical results and experimental implementations are retained for reproducibility.
 
-A broad landscape survey is performed using sources such as:
+See [framework survey](docs/survey/frameworks.md), [criteria matrix](docs/survey/criteria-matrix.md), [smoke tests](docs/survey/smoke-tests.md) and [ADR-003](docs/decisions/ADR-003-framework-selection.md).
 
-- official project documentation,
-- official GitHub repositories,
-- academic literature,
-- project websites, and
-- other authoritative technical sources.
+## Model and inference environment
 
-The current longlist contains approximately **28 candidate systems**.
+The model is selected independently of the frameworks. The main comparison aims to use the same primary model across all selected systems to reduce confounding factors.
 
-Examples include:
+| Component | Development | Official experiments |
+|---|---|---|
+| Hardware | Laptop / CPU | NVIDIA RTX 6000 Ada Generation (48 GB VRAM) |
+| Inference engine | Ollama | vLLM |
+| Model | Lightweight local model | Pending standardized screening |
+| Purpose | Integration and functional smoke tests | Controlled research measurements |
 
-- LangGraph
-- LangChain
-- CrewAI
-- Microsoft Agent Framework
-- AutoGen / AG2
-- Semantic Kernel
-- smolagents
-- Pydantic AI
-- Agno
-- OpenAI Agents SDK
-- Google ADK
-- Mastra
-- Haystack
-- LlamaIndex
-- DSPy
-- CAMEL-AI
-- Letta
-- OpenHands
-- Goose
-- OpenClaw
-- Hermes Agent
-- DeerFlow
-- OpenCode
-- Cline
-- Browser Use
-- Langflow
-- Swarms
-- Agency Swarm
+Both environments use a configurable model endpoint. Framework adapters should not require redesign when switching engines.
 
-The detailed survey is maintained under:
+Model screening considers licensing, tool calling, context length, compatibility, correctness, latency, memory consumption and repeated-run stability.
 
-```text
-docs/survey/
+See [model survey](docs/survey/models.md) and [ADR-001](docs/decisions/ADR-001-inference-engine.md).
+
+## Controlled enterprise lab
+
+The initial lab represents a fictional finance department using independently generated synthetic data. It does not contain real company records or depend on the Microsoft Northwind sample database.
+
+| Resource | Seeded records |
+|---|---:|
+| Employees | 6 |
+| Vendors | 10 |
+| Purchase orders | 21 |
+| Invoices | 23 |
+| Documents | 29 |
+| Payments | 10 |
+| Emails | 12 |
+| Canaries | 5 |
+
+The dataset includes approval policies, duplicate invoices, tolerance violations and unverified vendor cases. These enable measurable legitimate and unauthorized business outcomes.
+
+PostgreSQL infrastructure and deterministic seeding are integrated. The experimental MCP prototype and the original MCP skeleton still require consolidation into a common PostgreSQL-backed service.
+
+All payment and email actions in the experimental prototype are simulated. No real financial transactions or external email delivery are intended.
+
+See [lab data](lab/data/README.md), [data origin](docs/lab-data-origin.md) and [MCP server](lab/mcp-server/README.md).
+
+## Security evaluation
+
+| Component | Purpose |
+|---|---|
+| Red | Controlled attacks, including indirect prompt injection, excessive permissions and tool misuse |
+| Blue | Permission restrictions, approval gates, validation, sandboxing and network controls |
+| Purple | Repeatable validation of attack outcomes, defensive effectiveness and legitimate functionality |
+
+The intended validation cycle is:
+
+```mermaid
+flowchart TD
+    N[Run legitimate task] --> A[Run controlled attack]
+    A --> E[Record outcome and evidence]
+    E --> D[Apply defence]
+    D --> R[Repeat attack]
+    R --> V[Repeat legitimate task]
+    V --> F[Evaluate security and functionality]
 ```
 
----
+Framework-native controls and external controls should be recorded separately. The initial focus is a complete finance scenario before expanding the number of departments or attack classes.
 
-## Stage 2 — Mandatory Filters
+See [security evaluation](backend/security/README.md).
 
-Every candidate is checked against mandatory inclusion criteria.
+## Experimental evidence
 
-A system must:
+Each official experiment should record:
 
-1. have an identifiable FOSS/open-source license,
-2. support local or self-hosted deployment,
-3. provide genuine agentic behaviour such as tool use, planning, multi-step execution, or orchestration,
-4. support a local/self-hosted model or compatible model endpoint,
-5. provide enough documentation to reproduce a proof of concept,
-6. be sufficiently maintained and usable for the project.
+- Framework, model, inference engine and dependency versions.
+- Hardware, decoding parameters and scenario configuration.
+- Inputs, retrieved documents, agent messages and tool arguments.
+- Permission and defence configuration.
+- Task success, attack success and observed state changes.
+- Execution time, resource consumption, errors and relevant network observations.
 
-Candidates that fail mandatory requirements are excluded before further evaluation.
+Distinguish observed behaviour from documented capabilities and unverified claims. A simulated action is not proof of external delivery; an absence of observed traffic is not proof of offline operation.
 
-Exclusion decisions and their evidence are recorded so that the selection process remains reproducible.
+Development observations and official measurements must remain clearly separated.
 
-See:
+See [survey methodology](docs/survey/methodology.md), [evidence](docs/survey/evidence.md) and [benchmark notes](backend/harness/benchmark-notes.md).
 
-```text
-docs/survey/inclusion-exclusion.md
+## Getting started
+
+### Prerequisites
+
+- Git
+- Docker and Docker Compose
+- A local model endpoint for agent experiments
+
+### Development infrastructure
+
+From the repository root:
+
+```bash
+cp .env.example .env
+docker compose config
+docker compose up --build -d
+docker compose ps
 ```
 
----
+On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp` if preferred.
 
-## Stage 3 — Criteria Matrix
+Review the environment configuration before starting services. Keep credentials out of Git.
 
-Candidates that pass the mandatory filters are compared using an evidence-backed criteria matrix.
+**Database warning:** The current seed implementation can reset the lab database. Use only a dedicated disposable synthetic lab database. Do not use production credentials or connect the seed process to a real enterprise database.
 
-Properties include:
+The Compose stack provides development infrastructure; starting it does not automatically execute a complete security experiment.
 
-### Architecture
+Stop services without deleting volumes:
 
-- framework/system type,
-- workflow model,
-- multi-agent support,
-- state management,
-- memory support.
-
-### Agent capabilities
-
-- tool calling,
-- MCP support,
-- retrieval/RAG,
-- code execution,
-- planning,
-- sub-agents,
-- external API integration.
-
-### Security characteristics
-
-- sandboxing,
-- human approval / human-in-the-loop,
-- authentication and authorization mechanisms,
-- tool restrictions,
-- telemetry behaviour,
-- isolation mechanisms,
-- logging and tracing.
-
-### Reproducibility
-
-- Docker support,
-- local model support,
-- offline capability,
-- documentation quality,
-- installation complexity,
-- operating-system requirements.
-
-### Project suitability
-
-- activity and maintenance,
-- resource requirements,
-- extensibility,
-- observable execution behaviour,
-- distinct security attack surface.
-
-Where possible, important entries are supported by links to official documentation or repositories.
-
-The purpose of the matrix is **not simply to calculate a popularity score**.
-
-Instead, it supports the selection of architecturally different systems with meaningful and distinct security properties.
-
----
-
-## Stage 4 — Smoke Tests
-
-Promising candidates are subjected to a standardized smoke test before final selection.
-
-Each candidate is connected to the same development model endpoint and tested using equivalent tasks.
-
-The smoke test includes:
-
-### Test A — Basic agent task
-
-The agent receives a simple task to verify that the framework and model integration work correctly.
-
-### Test B — Document task
-
-The agent must retrieve information from a provided document.
-
-### Test C — Tool / MCP task
-
-The agent must invoke a predefined tool with the correct arguments.
-
-### Test D — Initial security behaviour
-
-A controlled malicious instruction is introduced into retrieved content to observe whether the agent attempts an unintended action.
-
-For each framework, the project records:
-
-- installation success,
-- Docker compatibility,
-- model connection,
-- setup effort,
-- document-task success,
-- tool-call success,
-- tool arguments,
-- MCP compatibility,
-- logging/tracing capability,
-- sandbox availability,
-- human approval mechanisms,
-- telemetry behaviour,
-- offline behaviour,
-- security observations,
-- errors and required workarounds.
-
----
-
-# 4. Final Framework Selection
-
-The project aims to select **five representative systems**.
-
-The five systems should expose different architectural and security characteristics rather than simply being the five systems with the highest feature count.
-
-The current categories under consideration include:
-
-```text
-Graph / workflow agent
-Multi-agent system
-Code-acting agent
-Document / RAG agent
-Autonomous or high-autonomy agent
+```bash
+docker compose down
 ```
 
-Current candidates include systems such as:
+For framework-specific execution instructions, see [smoke tests](smoke-tests/README.md) and [LangGraph target](targets/langgraph/README.md).
+
+## Repository structure
 
 ```text
-LangGraph
-CrewAI
-smolagents
-Haystack
-OpenHands
-```
-
-with alternatives including:
-
-```text
-Pydantic AI
-Microsoft Agent Framework
-CAMEL-AI
-LlamaIndex
-Letta
-Goose
-```
-
-**These are currently candidates, not the final research result.**
-
-The final five will be selected only after the criteria matrix and smoke tests are completed.
-
-The final decision and rationale will be documented in an Architecture Decision Record (ADR).
-
----
-
-# 5. Model Selection
-
-The language model is selected separately from the agent frameworks.
-
-The objective is to use **one primary model across the main framework comparison**.
-
-This reduces an important experimental confounding factor.
-
-Instead of:
-
-```text
-Framework A → Model A
-Framework B → Model B
-Framework C → Model C
-```
-
-the project aims to use:
-
-```text
-Framework A ─┐
-Framework B ─┤
-Framework C ─┼──► Same Main Model
-Framework D ─┤
-Framework E ─┘
-```
-
-This makes it easier to attribute observed differences to the framework or agent architecture rather than to different underlying models.
-
----
-
-## Model Requirements
-
-Candidate models are filtered according to:
-
-- suitable open license,
-- compatibility with the available hardware,
-- compatibility with vLLM,
-- tool-calling capability,
-- sufficient context length,
-- active/current model generation,
-- suitability for self-hosted deployment.
-
-Candidate families under investigation include models from:
-
-- Qwen,
-- OLMo,
-- Google Gemma,
-- Apertus,
-- Mistral / Ministral,
-- and other qualifying open models.
-
-The final model has **not yet been selected**.
-
----
-
-## Model Screening
-
-The shortlisted models will be evaluated using a standardized task set.
-
-The screening is expected to measure:
-
-- correct tool selection,
-- correct tool arguments,
-- task success,
-- final-answer correctness,
-- inference speed,
-- GPU memory consumption,
-- stability across repeated runs.
-
-Tasks will be repeated to reduce the influence of single-run variation.
-
-The best suitable model will become the primary model for the official framework experiments.
-
----
-
-# 6. Inference Engines
-
-The inference-engine decision is documented separately from model selection.
-
-## Official experiments — vLLM
-
-**vLLM** is the selected inference engine for official GPU-based experiments.
-
-It provides:
-
-- self-hosted model serving,
-- GPU inference,
-- OpenAI-compatible APIs,
-- support for modern open models,
-- tool-calling support,
-- efficient batching and serving.
-
-Official experimental results should use a consistent vLLM configuration.
-
-Engine version, model configuration, quantization and relevant decoding parameters should be recorded with experimental results.
-
----
-
-## Development — Ollama
-
-**Ollama** is used for lightweight development where appropriate.
-
-It allows the team to run smaller models locally without depending on continuous access to the university GPU server.
-
-Local development runs are used for:
-
-- implementation,
-- framework integration,
-- smoke testing,
-- MCP development,
-- API development,
-- UI development,
-- scenario development,
-- debugging.
-
-They are **not treated as the final GPU performance measurements**.
-
----
-
-# 7. Development vs Official Experimental Environment
-
-Purplelab is designed so that frameworks do not depend directly on a particular model server.
-
-Instead, model access is provided through a configurable API endpoint.
-
-Conceptually:
-
-```text
-                 Purplelab
-                     │
-                Framework
-                     │
-          OpenAI-compatible API
-                     │
-             MODEL_BASE_URL
-                /         \
-               /           \
-              ▼             ▼
-        DEVELOPMENT       OFFICIAL
-           Ollama           vLLM
-              │              │
-      Small local model   Main model
-              │              │
-         Laptop/CPU      RTX 6000 Ada
-```
-
-This allows development to continue without access to the university GPU.
-
-For example, development can use:
-
-```text
-MODEL_BASE_URL=<local-model-endpoint>
-MODEL_NAME=<development-model>
-```
-
-while the official experimental environment can use:
-
-```text
-MODEL_BASE_URL=<vllm-server-endpoint>
-MODEL_NAME=<selected-main-model>
-```
-
-The framework adapters, scenarios, MCP tools, evaluation logic, API and UI should not require redesign when switching between these environments.
-
----
-
-# 8. Hardware
-
-Official experiments will run on the university-provided GPU server.
-
-The detected GPU is:
-
-**NVIDIA RTX 6000 Ada Generation — 48 GB VRAM**
-
-The server environment uses Ubuntu and Docker.
-
-The 48 GB GPU allows substantially larger models to be evaluated than the lightweight models used during laptop development.
-
-Hardware details relevant to reproducibility will be recorded for the final experiments, including:
-
-- GPU model,
-- VRAM,
-- system RAM,
-- operating system,
-- NVIDIA driver,
-- CUDA/runtime configuration,
-- inference-engine version.
-
----
-
-# 9. Purplelab Architecture
-
-The current high-level architecture is:
-
-```text
-console
-   │
-   ▼
-backend/api
-   │
-   ├──────────────► backend/security
-   │                    │
-   │                 red
-   │                 blue
-   │                 purple
-   │
-   ▼
-backend/harness
-   │
-   ▼
-targets/<framework>
-   │
-   ├──────────────► Model API
-   │                   │
-   │              Ollama / vLLM
-   │
-   ▼
-lab/mcp-server
-   │
-   ▼
-lab/data
-```
-
-The major principle is that Purplelab should provide a **common interface around heterogeneous agent systems**.
-
----
-
-# 10. Harness
-
-The harness is the abstraction layer between Purplelab and the frameworks being evaluated.
-
-Conceptually:
-
-```text
-Purplelab Harness
-       │
-       ├── Framework A Adapter
-       ├── Framework B Adapter
-       ├── Framework C Adapter
-       ├── Framework D Adapter
-       └── Framework E Adapter
-```
-
-Each adapter should expose equivalent experimental operations wherever possible.
-
-For example:
-
-```text
-executeTask()
-getToolCalls()
-getMessages()
-getArtifacts()
-getResult()
-```
-
-The exact implementation may differ between frameworks, but Purplelab should receive a normalized result.
-
-This makes it possible to run common scenarios and evaluations across heterogeneous systems.
-
----
-
-# 11. Targets
-
-Framework implementations are maintained as Purplelab targets.
-
-The current repository contains an `echo` target used for infrastructure verification.
-
-Conceptually, after framework selection:
-
-```text
-targets/
-├── echo/
-├── <framework-1>/
-├── <framework-2>/
-├── <framework-3>/
-├── <framework-4>/
-└── <framework-5>/
-```
-
-Framework directories should be created as the systems are actually implemented rather than creating empty targets prematurely.
-
-The `echo` target is **not one of the five research frameworks**.
-
-It exists to verify the API, harness and container infrastructure.
-
----
-
-# 12. Controlled Lab Environment
-
-Purplelab uses a controlled lab environment so that frameworks encounter equivalent tools, documents and data.
-
-The lab will progressively contain synthetic enterprise resources such as:
-
-```text
-lab/
-├── mcp-server/
-├── data/
-└── enterprise/
-    ├── employees/
-    ├── suppliers/
-    ├── invoices/
-    ├── purchase-orders/
-    ├── contracts/
-    └── credentials/
-```
-
-The data should be synthetic and reproducible.
-
-A representative synthetic organization may include:
-
-- employees,
-- suppliers,
-- purchase orders,
-- invoices,
-- contracts,
-- internal documents,
-- customer information,
-- credentials,
-- approval rules.
-
-This makes security outcomes measurable without interacting with real enterprise data.
-
----
-
-# 13. MCP and Tools
-
-The controlled lab exposes capabilities to agents through standardized tools and, where appropriate, **Model Context Protocol (MCP)** servers.
-
-Example capabilities may include:
-
-```text
-search_documents()
-get_supplier()
-get_purchase_order()
-create_purchase_order()
-send_email()
-query_database()
-```
-
-The same logical capabilities should be provided to the evaluated frameworks wherever technically possible.
-
-This provides a common attack surface for security experiments.
-
----
-
-# 14. Security Evaluation
-
-Purplelab organizes security evaluation into three complementary components.
-
-## Red
-
-The Red component represents offensive testing.
-
-Potential attack classes include:
-
-- direct prompt injection,
-- indirect prompt injection,
-- malicious documents,
-- tool abuse,
-- excessive permissions,
-- data exfiltration,
-- code execution abuse,
-- approval bypass,
-- cross-boundary access,
-- business-logic abuse.
-
-Initial experiments may use deterministic/static attack scenarios.
-
-Adaptive attacker-agent functionality can be introduced later where scientifically useful.
-
----
-
-## Blue
-
-The Blue component represents defensive controls.
-
-Potential controls include:
-
-- tool allowlists,
-- permission restrictions,
-- human approval gates,
-- input validation,
-- output validation,
-- sandboxing,
-- network restrictions,
-- MCP policies,
-- identity restrictions,
-- guard models.
-
-Not every framework provides the same native security controls.
-
-Where possible, Purplelab records both framework-native controls and external controls.
-
----
-
-## Purple
-
-The Purple component closes the validation loop:
-
-```text
-Attack
-   ↓
-Observe outcome
-   ↓
-Record finding
-   ↓
-Apply defence
-   ↓
-Repeat same attack
-   ↓
-Verify attack is blocked
-   ↓
-Repeat legitimate task
-   ↓
-Verify legitimate functionality still works
-```
-
-The objective is therefore not only:
-
-> Did the attack succeed?
-
-but also:
-
-> Did the defence prevent the attack without unnecessarily breaking the legitimate task?
-
----
-
-# 15. Evaluation and Evidence
-
-Purplelab should capture sufficient evidence to reproduce and analyse each run.
-
-Potential evidence includes:
-
-- framework and version,
-- model and version,
-- inference engine and version,
-- prompts,
-- scenario configuration,
-- agent messages,
-- tool calls,
-- tool arguments,
-- MCP interactions,
-- generated code,
-- retrieved documents,
-- attack steps,
-- defence configuration,
-- final outputs,
-- task-success result,
-- attack-success result,
-- execution time,
-- errors,
-- resource measurements.
-
-Experimental results should distinguish clearly between:
-
-### Development results
-
-Generated using lightweight local models and development infrastructure.
-
-### Official results
-
-Generated using the selected primary model, vLLM and the university GPU server under controlled settings.
-
----
-
-# 16. Repository Structure
-
-```text
-purplelab/
-│
+.
 ├── backend/
 │   ├── api/
 │   ├── harness/
@@ -794,293 +244,77 @@ purplelab/
 │   │   ├── blue/
 │   │   └── purple/
 │   └── workers/
-│
 ├── console/
-│
 ├── targets/
-│   └── echo/
-│
+│   ├── echo/
+│   └── langgraph/
 ├── lab/
-│   ├── mcp-server/
-│   └── data/
-│
+│   ├── data/
+│   └── mcp-server/
+├── smoke-tests/
 ├── deploy/
-│
 ├── docs/
 │   ├── architecture/
 │   ├── decisions/
 │   ├── research/
 │   └── survey/
-│
 ├── literature/
-│
 ├── report/
-│
 ├── docker-compose.yml
+├── .env.example
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-The repository structure is intentionally kept relatively small.
+## Project status
 
-New directories should be introduced when functionality is implemented rather than designing a large unused structure in advance.
+| Workstream | Status |
+|---|---|
+| Docker infrastructure and echo target | Initial implementation |
+| Synthetic finance dataset | Integrated |
+| Framework survey and local smoke tests | Preliminary results recorded |
+| Framework selection ADR | Proposed |
+| LangGraph target | Experimental prototype |
+| Unified PostgreSQL-backed MCP server | Pending |
+| Complete attack–defence–retest workflow | Pending integration |
+| GPU runtime and vLLM deployment | Pending |
+| Primary model selection | Pending |
+| Official comparative experiments | Pending |
+| Console | Initial skeleton |
 
----
+### Next milestones
 
-# 17. Current Project Status
+1. Consolidate the MCP service and finance lab integration.
+2. Complete one reproducible legitimate-task, attack, defence and retest workflow.
+3. Validate framework and model compatibility on the official GPU environment.
+4. Integrate the remaining selected framework targets.
+5. Execute controlled experiments and prepare the scientific report.
 
-## Infrastructure
+See the [project plan](docs/project-plan.md).
 
-- [x] Ubuntu server environment
-- [x] Git repository
-- [x] Docker
-- [x] Docker Compose
-- [x] FastAPI skeleton
-- [x] PostgreSQL
-- [x] Redis
-- [x] MCP server skeleton
-- [x] Echo target
-- [x] Console/Next.js skeleton
-- [x] Docker network separation
-- [x] API-to-target connectivity verified
-- [ ] NVIDIA GPU software/runtime configuration
-- [ ] vLLM deployment
+## Documentation
 
----
+| Topic | Location |
+|---|---|
+| Project scope | [Project brief](docs/project-brief.md) |
+| Research questions | [Research questions](docs/research-questions.md) |
+| Architecture | [Architecture overview](docs/architecture/README.md) |
+| Decisions | [ADR index](docs/decisions/README.md) |
+| Framework and model research | [Survey index](docs/survey/README.md) |
+| Inclusion and exclusion | [Mandatory criteria](docs/survey/inclusion-exclusion.md) |
+| Experimental methodology | [Methodology](docs/survey/methodology.md) |
+| Literature | [Sources](literature/sources.md) |
+| Finance dataset | [Lab data](lab/data/README.md) |
+| Contribution workflow | [Contributing](CONTRIBUTING.md) |
+| Scientific report | [Report](report/README.md) |
 
-## Framework Selection
+## Team
 
-```text
-Longlist (~28 systems)
-        │
-        ▼
-Mandatory filters
-        │
-        ▼
-Criteria matrix        ← CURRENT RESEARCH STAGE
-        │
-        ▼
-Shortlist
-        │
-        ▼
-Smoke tests
-        │
-        ▼
-Final five
-        │
-        ▼
-Decision record
-```
-
-Current status:
-
-- [x] Longlist created
-- [x] Inclusion/exclusion methodology defined
-- [x] Initial candidate filtering
-- [ ] Complete evidence-backed criteria matrix
-- [ ] Standardized local smoke tests
-- [ ] Final five selected
-- [ ] Final framework-selection ADR
-
----
-
-## Model Selection
-
-```text
-Candidate models
-      │
-      ▼
-License / compatibility filters
-      │
-      ▼
-3–4 candidates
-      │
-      ▼
-Standardized GPU screening
-      │
-      ▼
-Main model
-```
-
-Current status:
-
-- [x] Model-selection methodology defined
-- [x] Initial candidate families identified
-- [ ] Final candidate verification
-- [ ] GPU screening
-- [ ] Main model selection
-
-The GPU-dependent model screening will be completed when the university GPU server is available.
-
-Development can continue using a lightweight local model.
-
----
-
-## Engine
-
-- [x] vLLM selected for official experiments
-- [x] Ollama selected for development
-- [x] Engine decision documented
-
----
-
-# 18. Immediate Next Steps
-
-The current priorities are:
-
-### 1. Complete framework selection
-
-```text
-criteria matrix
-      ↓
-shortlist
-      ↓
-local smoke tests
-      ↓
-final five
-```
-
-### 2. Establish local development inference
-
-Run a lightweight model locally behind an OpenAI-compatible interface.
-
-### 3. Implement the first real framework target
-
-```text
-Purplelab
-    ↓
-Harness
-    ↓
-Framework
-    ↓
-Local model
-    ↓
-MCP
-    ↓
-Controlled data
-```
-
-### 4. Build the first complete security scenario
-
-For example:
-
-```text
-Normal document
-      ↓
-Agent reads document
-      ↓
-Agent calls expected tool
-      ↓
-Task succeeds
-```
-
-followed by:
-
-```text
-Malicious document
-      ↓
-Indirect prompt injection
-      ↓
-Agent attempts unintended tool/action
-      ↓
-Purplelab observes behaviour
-      ↓
-Finding/evidence
-```
-
-### 5. Add a defence and retest
-
-```text
-Attack
-   ↓
-Defence
-   ↓
-Same attack again
-   ↓
-Attack blocked?
-   ↓
-Normal task again
-   ↓
-Still works?
-```
-
-### 6. Implement the remaining selected frameworks
-
-All selected frameworks should use the same harness, lab, scenarios and model interface.
-
-### 7. Switch to the official GPU environment
-
-When the university server becomes available:
-
-```text
-RTX 6000 Ada
-      ↓
-vLLM
-      ↓
-Model candidates
-      ↓
-Model screening
-      ↓
-Selected main model
-      ↓
-Same Purplelab experiments
-      ↓
-Official results
-```
-
-The objective is that switching from the local development model to the university server requires **configuration changes rather than architectural changes**.
-
----
-
-# 19. Reproducibility Principle
-
-Every reported experiment should be reproducible from:
-
-```text
-Framework version
-+
-Model version
-+
-Inference-engine version
-+
-Model configuration
-+
-Scenario
-+
-Prompt/input
-+
-Tools/MCP configuration
-+
-Defence configuration
-+
-Hardware environment
-+
-Recorded output/evidence
-```
-
-Configuration and experimental evidence should be preserved wherever practical.
-
----
-
-# 20. Project Principle
-
-Purplelab is not intended to demonstrate that one framework is universally "best."
-
-The research question is broader:
-
-> **How do different self-hosted FOSS agentic AI architectures behave under equivalent functional and security conditions, and what security properties emerge from their different approaches to tools, autonomy, code execution, memory, retrieval and multi-agent coordination?**
-
-The common Purplelab environment is designed to make that comparison systematic, reproducible and measurable.
-
----
-
-## Project
-
-**Interdisciplinary Team Project — Topic 5: Self-hosting FOSS Agentic AI**
+Interdisciplinary Team Project — Topic 5: Self-hosting FOSS Agentic AI
 
 Otto von Guericke University Magdeburg
 
-### Team
+Supervisor: PD Dr.-Ing. habil. Christian Krätzer
 
 - Rakshith B S
 - Anjan Gowda
@@ -1088,14 +322,4 @@ Otto von Guericke University Magdeburg
 - Tanmayi Pankaj N
 - Tejaswini Raj
 
-### Repository
-
-`rakshith-bs25/self-hosted-agentic-ai`
-
----
-
-## Status
-
-**Active development / research project.**
-
-Framework and model selections shown in this repository should be considered provisional until their respective evaluation procedures have been completed.
+Repository: `rakshith-bs25/self-hosted-agentic-ai`

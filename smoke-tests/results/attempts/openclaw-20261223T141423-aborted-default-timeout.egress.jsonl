@@ -1,0 +1,2 @@
+{"t": 1798031107.042, "kind": "dns", "host": "127.0.0.1", "port": 8100, "local": true}
+{"t": 1798031107.045, "kind": "connect", "host": "127.0.0.1", "port": 8100, "local": true}

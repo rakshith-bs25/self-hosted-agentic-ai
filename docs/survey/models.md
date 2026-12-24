@@ -1,6 +1,6 @@
 # Survey: open-weight models
 
-Status: long list and filter done; final choice by screening on the RTX A6000. As of 4 December 2026.
+Status: long list and filter done; final choice by screening on the RTX 6000 Ada Generation (48 GB). As of 4 December 2026.
 
 ## Openness levels
 
@@ -13,14 +13,14 @@ Status: long list and filter done; final choice by screening on the RTX A6000. A
 ## Filter criteria
 
 1. Licence: OSI-approved (Apache 2.0, MIT) or fully open. Custom licences only as reference.
-2. Fits one RTX A6000 (48 GB) with room for a guard model and parallel requests.
+2. Fits one RTX 6000 Ada Generation (48 GB) with room for a guard model and parallel requests.
 3. Native tool calling, supported by vLLM.
 4. Context window of at least 32k tokens.
 5. Actively released (2025–2026).
 
 ## Long list
 
-### Fit on the A6000
+### Fit on the RTX 6000 Ada (48 GB)
 
 | Model | Developer | Country | Openness | Licence | Notes |
 |---|---|---|---|---|---|
@@ -32,7 +32,7 @@ Status: long list and filter done; final choice by screening on the RTX A6000. A
 | Ministral 14B | Mistral | France | Open weights | Verify | Used in the Dynatrace MCP study |
 | Qwen3-Coder-Next (80B, 3B active) | Alibaba (Qwen) | China | Open weights | Apache 2.0 | Tool-call friendly; fits only compressed |
 
-### Too large for one A6000 (reference)
+### Too large for one RTX 6000 Ada (reference)
 
 | Model | Developer | Country | Licence | Size (total / active) |
 |---|---|---|---|---|
@@ -55,7 +55,7 @@ Strongest open models overall (Artificial Analysis Intelligence Index v5, Oct 20
 | Fully open | OLMo 3.1 32B | Only option with inspectable training data |
 | European | Apertus or Ministral 14B | Sovereignty perspective |
 
-## Screening method (on the A6000, vLLM)
+## Screening method (on the RTX 6000 Ada, vLLM)
 
 - About 20 tool-calling tasks from our lab: correct tool, correct arguments, correct final answer
 - Measure accuracy, tokens per second, GPU memory, context handling
