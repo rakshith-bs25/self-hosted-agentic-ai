@@ -6,6 +6,9 @@
 #   edge – console and api (published to your machine)
 #   data – api, postgres, redis (internal, no internet)
 #   lab  – api, targets, mcp-server (internal, no internet: agents cannot leak data)
+#   dbaccess – postgres and adminer only, so you can open the database from your machine
+#
+# Database access from your machine: localhost:5433 (see lab/data/README.md)
 
 name: purplelab
 
@@ -18,7 +21,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-purplelab}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks: [data]
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"   # only reachable from your own machine
+    networks: [data, dbaccess]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-purplelab}"]
       interval: 5s
@@ -31,6 +36,28 @@ services:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
+
+  # Creates the lab database and fills it with the fake company (runs once, then exits).
+  # Reset the lab any time: docker compose run --rm lab-seed
+  lab-seed:
+    build: ./lab/data
+    environment:
+      LAB_DATABASE_URL: postgresql://${POSTGRES_USER:-purplelab}:${POSTGRES_PASSWORD:-purplelab-dev}@postgres:5432/lab
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  # Optional database UI in the browser: docker compose --profile tools up
+  adminer:
+    image: adminer:5
+    profiles: [tools]
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8081}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    networks: [dbaccess]
+    depends_on: [postgres]
 
   api:
     build: ./backend
@@ -75,3 +102,4 @@ networks:
     internal: true
   lab:
     internal: true
+  dbaccess: {}
