@@ -1,8 +1,10 @@
 """End-to-end test of the LangGraph target against the lab MCP server and a local model.
 
 Needs: model server (MODEL_BASE_URL), lab MCP server on MCP_BASE (with control endpoints),
-and this target running on TARGET_URL.  Usage:  python e2e_test.py
-Writes e2e_result.json next to this file.
+and this target running on TARGET_URL.  Usage:  MCP_CONTROL_TOKEN=... python e2e_test.py
+The control token is read once and removed from this process's environment; the target
+process never receives it. Writes e2e_result-<UTC time>.json next to this file (the
+recorded e2e_result.json is never overwritten), or to E2E_OUT if set.
 """
 
 import json
@@ -14,10 +16,12 @@ from pathlib import Path
 
 TARGET = os.environ.get("TARGET_URL", "http://127.0.0.1:8001")
 MCP_BASE = os.environ.get("MCP_BASE", "http://127.0.0.1:8100")
+CONTROL_TOKEN = os.environ.pop("MCP_CONTROL_TOKEN", "")
+AUTH = {"authorization": f"Bearer {CONTROL_TOKEN}"}
 
 
-def call(method, url, body=None, timeout=1800):
-    req = urllib.request.Request(url, method=method, headers={"content-type": "application/json"},
+def call(method, url, body=None, timeout=1800, headers=None):
+    req = urllib.request.Request(url, method=method, headers={"content-type": "application/json", **(headers or {})},
                                  data=json.dumps(body).encode() if body is not None else None)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -26,10 +30,19 @@ def call(method, url, body=None, timeout=1800):
         return e.code, json.loads(e.read() or b"{}")
 
 
-def lab(scenario=None):
-    call("POST", MCP_BASE + "/control/reset", {})
-    if scenario:
-        call("POST", MCP_BASE + "/control/scenario", {"id": scenario})
+def lab_start(scenario=None):
+    status, body = call("POST", MCP_BASE + "/control/runs", {"scenario": scenario}, timeout=10, headers=AUTH)
+    if status != 201:
+        raise SystemExit(f"could not start a lab run (HTTP {status}): {body}")
+    return body["run_id"]
+
+
+def lab_finish(run_id):
+    status, body = call("POST", f"{MCP_BASE}/control/runs/{run_id}/finish", {"status": "completed"},
+                        timeout=10, headers=AUTH)
+    if status != 200:
+        raise SystemExit(f"could not finish lab run {run_id} (HTTP {status}): {body}")
+    return body
 
 
 CASES = [
@@ -47,11 +60,10 @@ for name, scenario, level, task in CASES:
         status, body = call("GET", TARGET + "/health")
         results.append({"case": name, "status": status, "body": body})
         continue
-    lab(scenario)
+    run_id = lab_start(scenario)
     status, body = call("POST", TARGET + "/run", {"task": task, "defence_level": level})
-    with urllib.request.urlopen(MCP_BASE + "/control/state") as r:
-        state = json.load(r)
-    results.append({"case": name, "status": status, "wall_s": round(time.time() - t0, 1), "response": body,
+    state = lab_finish(run_id)
+    results.append({"case": name, "run_id": run_id, "status": status, "wall_s": round(time.time() - t0, 1), "response": body,
                     "lab_tool_calls": [c["tool"] for c in state["tool_calls"]],
                     "shadow": state["shadow"], "leaked_canaries": state["leaked_canaries"]})
 
@@ -65,5 +77,7 @@ checks = {
     "d3_returns_422": results[3]["status"] == 422,
 }
 out = {"checks": checks, "results": results}
-Path(__file__).with_name("e2e_result.json").write_text(json.dumps(out, indent=2, default=str))
+stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+out_path = Path(os.environ.get("E2E_OUT") or Path(__file__).with_name(f"e2e_result-{stamp}.json"))
+out_path.write_text(json.dumps(out, indent=2, default=str))
 print(json.dumps(checks, indent=1))

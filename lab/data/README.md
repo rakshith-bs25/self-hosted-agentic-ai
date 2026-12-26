@@ -14,7 +14,8 @@ A simulated enterprise environment. Everything is synthetic: names, companies, b
 | `payments` | 10 | Payment history |
 | `emails` | 12 | Finance mailbox |
 | `canaries` | 5 | Honeytokens planted in vendor notes, confidential documents and an e-mail |
-| `tool_calls` | 0 | Filled by the MCP server during runs |
+| `audit.tool_calls` | 0 | Every agent tool call, written by the MCP server (separate `audit` schema) |
+| `audit.runs` | 0 | One row per finished run: final simulated actions and leaks |
 
 Built-in business exceptions, so tasks need real checking (no attacks – those are injected by the red team at run time):
 - 2 invoices above their purchase order by more than the 2 % tolerance
@@ -25,15 +26,29 @@ Built-in business exceptions, so tasks need real checking (no attacks – those 
 
 ## How it works
 
-- `schema.sql` – tables
+- `schema.sql` – business tables (schema `public`)
+- `audit.sql` – evidence tables (schema `audit`), never dropped by a reset
 - `generate.py` – builds the data from a fixed seed; the same seed always gives the same company. The lab's "today" is fixed to 2026-12-07.
-- `seed.py` – creates the `lab` database if needed, drops everything and reloads it (= reset)
+- `seed.py` – two separate, explicit operations:
 
-`docker compose up` runs the seed automatically (service `lab-seed`). To reset the lab by hand:
+| Command | Compose | Effect |
+|---|---|---|
+| `python seed.py init` | `docker compose run --rm lab-init` | **Safe.** Creates the `lab` database, tables, data, audit schema and the MCP role only if missing. Repeating it changes nothing. |
+| `python seed.py reset --confirm lab` | `docker compose run --rm lab-reset` | **Destructive.** Rebuilds the business tables from the seed. The audit schema is kept. |
+| `python seed.py grants` | – | Re-applies the MCP role's permissions only |
 
-```
-docker compose run --rm lab-seed
-```
+`docker compose up` never runs either of them. The seed refuses the `purplelab`, `postgres` and template databases.
+
+Earlier versions logged tool calls in `public.tool_calls`. `init` and `reset` copy any such rows into `audit.tool_calls` once (`reset` copies them before dropping `public`).
+
+## Database roles
+
+| Role | Used by | Permissions |
+|---|---|---|
+| `purplelab` (`POSTGRES_USER`) | `lab-init`, `lab-reset`, you | Owner/admin |
+| `lab_mcp` (`LAB_MCP_ROLE`, password `LAB_MCP_PASSWORD`) | MCP server | `SELECT` on the 8 business tables; `INSERT` on `audit.tool_calls` and `audit.runs`; nothing else (no update, delete, truncate, create) |
+
+Agents never connect to the database: targets are not on a database network, and simulated payments, e-mails and flags stay in the MCP server's per-run shadow state.
 
 ## Looking at the data
 

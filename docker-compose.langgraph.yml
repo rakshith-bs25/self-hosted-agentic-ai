@@ -1,0 +1,33 @@
+# LangGraph target – Compose override (development).
+#   docker compose -f docker-compose.yml -f docker-compose.langgraph.yml up --build
+#
+# Adds target-langgraph on the internal lab network (reaches mcp-server, not the database)
+# and registers it with the API. The model engine runs on your machine (Ollama / llama.cpp),
+# so the target also joins `model-egress`, a NON-internal network, to reach
+# host.docker.internal. That gives the agent container a route out: acceptable for
+# development smoke runs only. Controlled runs need an internal model endpoint
+# (e.g. vLLM on the lab network) and no model-egress network – see docs/HANDBOOK.md §10.
+
+services:
+  target-langgraph:
+    build: ./targets/langgraph
+    environment:
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-http://host.docker.internal:11434/v1}
+      MODEL_NAME: ${MODEL_NAME:-qwen3:4b}
+      MODEL_API_KEY: ${MODEL_API_KEY:-not-needed}
+      MCP_URL: http://mcp-server:8100/mcp
+      TEMPERATURE: ${TEMPERATURE:-0}
+      MAX_STEPS: ${MAX_STEPS:-10}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [lab, model-egress]
+    depends_on:
+      mcp-server: { condition: service_healthy }
+
+  api:
+    environment:
+      TARGETS: ${TARGETS:-echo=http://target-echo:8000,langgraph=http://target-langgraph:8000}
+      RUN_TIMEOUT: ${RUN_TIMEOUT:-600}
+
+networks:
+  model-egress: {}

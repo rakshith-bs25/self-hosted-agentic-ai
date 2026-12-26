@@ -21,7 +21,8 @@ The lab tools come from `lab/mcp-server` (real Northwind data, shadow writes); t
 1. **Model server** (one of):
    - Ollama: `ollama pull <Qwen3-4B-Instruct-2507 Q4_K_M tag>` and set `MODEL_BASE_URL=http://127.0.0.1:11434/v1`, `MODEL_NAME=<that tag>`
    - llama.cpp: `llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf --alias qwen3-4b-instruct-2507-q4_k_m --jinja -c 16384 --port 8080` (default settings in `common.py`)
-2. **Lab MCP server**: `cd lab/mcp-server && pip install mcp==2.4.1 && python server.py` (port 8100)
+2. **Lab MCP server**: `cd lab/mcp-server && pip install -r requirements.txt`, then start it with the lab database and a control token: `LAB_DATABASE_URL=postgresql://lab_mcp:<pw>@localhost:5433/lab CONTROL_TOKEN=<token> python server.py` (port 8100; see `lab/mcp-server/README.md`).
+   Give the harness the same token as `MCP_CONTROL_TOKEN=<token>` (or `MCP_CONTROL_TOKEN_FILE=<path>`). `common.py` reads it once and removes it from the environment, so the framework processes under test never see it. Each test runs as one lab run (start → test → finish).
 3. **One virtual environment per framework** (Python 3.12):
    ```bash
    uv venv -p 3.12 ~/smoke-envs/langgraph

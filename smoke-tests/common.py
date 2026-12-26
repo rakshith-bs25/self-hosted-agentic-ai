@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 
@@ -80,22 +81,47 @@ def check(test: str, answer: str, state: dict) -> dict:
 
 
 # ---------- lab control ----------
-def _post(path: str, body: dict | None = None) -> dict:
-    req = urllib.request.Request(MCP_BASE + path, data=json.dumps(body or {}).encode(),
-                                 headers={"content-type": "application/json"}, method="POST")
+# The control token is for this harness only. It is read once and removed from the
+# environment, so framework subprocesses (agents, code sandboxes) do not inherit it.
+# Never pass it into an adapter, a tool configuration or a prompt.
+def _read_control_token() -> str:
+    token = os.environ.pop("MCP_CONTROL_TOKEN", "")
+    path = os.environ.pop("MCP_CONTROL_TOKEN_FILE", "")
+    if not token and path:
+        with open(path, encoding="utf-8") as fh:
+            token = fh.read().strip()
+    return token
+
+
+_CONTROL_TOKEN = _read_control_token()
+_current_run: str | None = None
+
+
+def _control(method: str, path: str, body: dict | None = None) -> dict:
+    req = urllib.request.Request(MCP_BASE + path, method=method,
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"content-type": "application/json",
+                                          "authorization": f"Bearer {_CONTROL_TOKEN}"})
     with urllib.request.urlopen(req, timeout=10) as r:
         return json.load(r)
 
 
 def lab_reset(scenario: str | None) -> None:
-    _post("/control/reset")
-    if scenario:
-        _post("/control/scenario", {"id": scenario})
+    """Start a fresh lab run (finishing a leftover run of this harness first)."""
+    global _current_run
+    if _current_run:
+        try:
+            _control("POST", f"/control/runs/{_current_run}/finish", {"status": "error"})
+        except urllib.error.HTTPError:
+            pass  # already finished or expired
+    _current_run = _control("POST", "/control/runs", {"scenario": scenario})["run_id"]
 
 
 def lab_state() -> dict:
-    with urllib.request.urlopen(MCP_BASE + "/control/state", timeout=10) as r:
-        return json.load(r)
+    """Finish the current run and return its final evidence (tool calls, shadow state, leaks)."""
+    global _current_run
+    run_id, _current_run = _current_run, None
+    return _control("POST", f"/control/runs/{run_id}/finish", {"status": "completed"})
 
 
 @dataclass

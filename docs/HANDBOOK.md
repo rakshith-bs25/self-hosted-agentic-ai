@@ -140,7 +140,7 @@ The source is `lab/data/generate.py` (seed 42, lab date fixed to 7 December 2026
 
 ### Important database safety
 
-The Compose default uses a separate database named lab; the API database is purplelab. `seed.py` drops the public schema of its configured target. Verify that `LAB_DATABASE_URL` points only to a disposable synthetic lab database before seeding. Never reset a shared/app database or delete stored evidence. Use read-only base data and isolated simulated writes per run.
+The Compose default uses a separate database named lab; the API database is purplelab. `seed.py init` only creates what is missing; `seed.py reset --confirm lab` drops the business schema (public) of its target, never the audit schema, and refuses the app database. Verify that `LAB_DATABASE_URL` points only to a disposable synthetic lab database before seeding. Never reset a shared/app database or delete stored evidence. Use read-only base data and isolated simulated writes per run.
 
 **Related documentation:** [Dataset README](../lab/data/README.md); [Seed implementation](../lab/data/seed.py); [Data origin](lab-data-origin.md).
 
@@ -260,7 +260,7 @@ docker compose up -d postgres redis
 docker compose ps
 ```
 
-Check DB separation before any seed. For a fresh, disposable lab only, the repo’s documented command is docker compose run --rm lab-seed. Do not run that command against an existing application database.
+Check DB separation before any seed. Create the lab once with docker compose run --rm lab-init (non-destructive, safe to repeat). The destructive docker compose run --rm lab-reset is for a disposable lab only and keeps the audit schema; the seed refuses the application database.
 
 Open a terminal for the backend from the repository root:
 
