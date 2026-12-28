@@ -89,6 +89,11 @@ services:
       # Only the API and the MCP server hold the control token; targets never do.
       MCP_CONTROL_URL: http://mcp-server:8100
       MCP_CONTROL_TOKEN: ${MCP_CONTROL_TOKEN:-}
+      # GET /results reads the raw benchmark runs; console batches append NEW files to raw/ (never
+      # rewrite) and keep their progress in results/batches/ – so this mount is read-write
+      RESULTS_DIR: /app/harness/results/raw
+    volumes:
+      - ./backend/harness/results:/app/harness/results
     ports:
       - "${API_PORT:-8000}:8000"
     networks: [edge, data, lab]

@@ -190,6 +190,9 @@
 @keyframes dash {
   to { stroke-dashoffset: -16; }
 }
+@keyframes dash-idle {
+  to { stroke-dashoffset: -20; }
+}
 
 @layer base {
   * { border-color: var(--line); }
@@ -220,8 +223,10 @@
     background-size: 16px 16px;
   }
   .flow-dash { stroke-dasharray: 4 4; animation: dash 0.6s linear infinite; }
+  /* slow, illustrative flow: the request path of a run, not live activity */
+  .flow-dash-idle { stroke-dasharray: 4 6; stroke-opacity: 0.75; animation: dash-idle 2.4s linear infinite; }
   @media (prefers-reduced-motion: reduce) {
-    .flow-dash { animation: none; }
+    .flow-dash, .flow-dash-idle { animation: none; }
     *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
   }
 }
@@ -243,3 +248,10 @@
 .react-flow__attribution { display: none; }
 .react-flow__controls { box-shadow: var(--shadow-pop); border-radius: 8px; overflow: hidden; }
 .react-flow__node { cursor: pointer; }
+
+/* Layout guard: grid and flex-column items in page content may shrink below their content width, so long
+   values (ids, file names, select options) wrap or scroll inside their panel instead of widening the page. */
+@layer base {
+  main .grid > *, main .flex-col > * { min-width: 0; }
+  main select { max-width: 100%; }
+}

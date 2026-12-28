@@ -50,6 +50,7 @@ export function Settings() {
             <Panel>
               <Row label="Display name"><Input defaultValue="Rakshith" className="w-64" /></Row>
               <Row label="Language"><NativeSelect value="en" onChange={() => undefined} options={[{ value: "en", label: "English" }, { value: "de", label: "Deutsch (planned)", disabled: true }]} /></Row>
+              <Row label="Mode" hint="Research: real experiment execution and measured results from the backend only. Demo: simulated execution and illustrative fixture data, labelled Demo on every panel."><Segmented value={ui.dataMode} onChange={ui.setDataMode} options={[{ value: "recorded", label: "Research" }, { value: "demo", label: "Demo" }]} /></Row>
               <Row label="Notifications" hint="Canary leaks, finished experiments, health changes."><Switch checked={s.notifications} onChange={t("notifications")} label="Notifications" /></Row>
               <Row label="Product telemetry" hint="Purple Lab itself sends nothing. Next.js dev telemetry can be disabled with NEXT_TELEMETRY_DISABLED=1."><Switch checked={s.telemetry} onChange={t("telemetry")} label="Telemetry" /><Badge tone="ok">off by default</Badge></Row>
             </Panel>

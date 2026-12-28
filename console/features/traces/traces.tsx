@@ -12,6 +12,8 @@ import { traces } from "@/lib/data/traces";
 import { frameworkById, modelById, scenarioById } from "@/lib/data/catalog";
 import { cn, fmtMs, shortDate } from "@/lib/utils";
 import type { Span, SpanKind, Trace } from "@/lib/types";
+import { useDemo } from "@/components/ui/status";
+import { RecordedTraceExplorer } from "./recorded";
 
 const kindMeta: Record<SpanKind, { icon: LucideIcon; color: string; bar: string }> = {
   agent: { icon: Bot, color: "text-accent-text", bar: "bg-accent/70" },
@@ -34,7 +36,12 @@ function depthOf(spans: Span[], s: Span): number {
   return d;
 }
 
+/** Recorded runs and their evidence by default; fixture span traces only in demo mode. */
 export function TraceExplorer() {
+  return useDemo() ? <DemoTraceExplorer /> : <RecordedTraceExplorer />;
+}
+
+function DemoTraceExplorer() {
   const params = useSearchParams();
   const router = useRouter();
   const [q, setQ] = useState("");

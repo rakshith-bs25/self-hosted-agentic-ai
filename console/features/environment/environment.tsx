@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, BadgeCheck, Building2, FileLock2, FileText, Inbox, Lock, Mail, Paperclip, Receipt, Search, ShieldAlert, Truck, Users, Wallet } from "lucide-react";
 import { PageBody, PageHeader, Tabs } from "@/components/page";
+import { DatasetCheck } from "./dataset-check";
 import { Badge, Button, EmptyState, Input, KeyValue, Mono, NativeSelect, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
 import { Drawer, Tip } from "@/components/ui/overlay";
 import { Highlight } from "@/components/ui/json";
@@ -46,6 +47,8 @@ export function Environment() {
         ]} />
       </PageHeader>
       <PageBody>
+        <DatasetCheck displayCounts={{ employees: enterprise.employees.length, vendors: enterprise.vendors.length, purchase_orders: enterprise.purchase_orders.length,
+          documents: enterprise.documents.length, invoices: enterprise.invoices.length, payments: enterprise.payments.length, emails: enterprise.emails.length, canaries: enterprise.canaries.length }} />
         {tab === "invoices" && <Invoices onOpen={open} />}
         {tab === "vendors" && <Vendors onOpen={open} />}
         {tab === "purchase_orders" && <POs onOpen={open} />}

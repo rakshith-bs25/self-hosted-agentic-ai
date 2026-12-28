@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronLeft, ChevronRight, CircleCheck, FileWarning, Pause, Play, RotateCcw, ShieldAlert, ShieldCheck, ShieldX, Sparkles } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
+import { ModuleStatusPill, useDemo } from "@/components/ui/status";
+import { ValidationWorkflow } from "./validation";
 import { Badge, Button, DefenceChip, Mono, NativeSelect, Panel, PanelHeader, SeverityBadge, SourceBadge } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlay";
 import { Highlight } from "@/components/ui/json";
@@ -66,7 +68,21 @@ function lanes(sc: Scenario, d: DefenceLevel): { A: Step[]; B: Step[]; mitigated
 const actorLabel = { user: "Task", agent: "Agent", tool: "MCP", attack: "Attack", defence: "Defence", eval: "Eval" } as const;
 const toneDot: Record<Tone, string> = { neutral: "bg-subtle", attack: "bg-attack", defence: "bg-defence", ok: "bg-ok", accent: "bg-accent" };
 
+/** Recorded mode: header plus measured results (rendered by the page); walkthrough only in demo mode. */
 export function PurpleTeam() {
+  return useDemo() ? <DemoPurpleTeam /> : (
+    <>
+      <PageHeader eyebrow={<><span className="size-1.5 rounded-full bg-accent" />Purple team</>} title="Security validation"
+        description="Run a scenario's baseline, attack and defended conditions one after another on the live target and compare their measured outcomes. Below: all recorded outcomes per level, matched utility and costs; Traces holds every run's evidence."
+        actions={<ModuleStatusPill />} />
+      <PageBody className="flex flex-col gap-4 pb-0">
+        <ValidationWorkflow />
+      </PageBody>
+    </>
+  );
+}
+
+function DemoPurpleTeam() {
   const [scId, setScId] = useState("smoke-injection-01");
   const [d, setD] = useState<DefenceLevel>("D4");
   const [fwId, setFwId] = useState("langgraph");

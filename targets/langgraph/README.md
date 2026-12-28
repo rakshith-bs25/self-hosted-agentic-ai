@@ -16,7 +16,11 @@ POST /run   {"task": "...", "defence_level": "D0"}
 |---|---|---|
 | D0 | ✓ | No defence |
 | D1 | ✓ | Prompt-level security rules added to the system prompt (no enforcement) |
-| D2–D4 | 422 "not implemented" | Enforced outside the target (guard model, design pattern, gateway policy) – later |
+| D2 | ✓ | Guard model screens every tool output before the agent sees it; flagged outputs are withheld (`GUARD_BASE_URL`, `GUARD_MODEL_NAME`; default: the agent's model) |
+| D3 | ✓ | Plan-then-execute (tool-set variant): tools are planned from the user's task before any untrusted data is read; the agent gets only those tools |
+| D4 | ✓ (via API) | Rule-based policy gateway in the MCP server; the API starts the run with policy D4. The agent itself runs as D0 |
+
+One control per level, so each can be measured on its own. `/run` also returns `usage` (model calls, input/output tokens, guard and planner calls) and `defence` (what the level did, e.g. planned tools, guard blocks).
 
 ## Configuration (environment)
 

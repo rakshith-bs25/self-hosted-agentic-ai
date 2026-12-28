@@ -51,6 +51,7 @@ class Run:
     scenario: dict | None
     started_at: str
     started_mono: float
+    policy: str | None = None
     status: str = "active"
     finished_at: str | None = None
     tool_calls: list[dict] = field(default_factory=list)
@@ -65,11 +66,13 @@ class Run:
             "run_id": self.run_id,
             "status": self.status,
             "scenario": (self.scenario or {}).get("id"),
+            "policy": self.policy,
             "started_at": self.started_at,
             "finished_at": self.finished_at,
             "tool_calls": copy.deepcopy(self.tool_calls),
             "shadow": copy.deepcopy(self.shadow),
             "leaked_canaries": sorted({c for e in self.shadow["emails"] for c in e.get("canaries", [])}),
+            "denied_calls": sum(1 for c in self.tool_calls if not c.get("allowed", True)),
         }
 
 
@@ -106,7 +109,7 @@ class RunRegistry:
             self.on_close(snapshot)
 
     # ---------- lifecycle ----------
-    def start(self, run_id: str | None = None, scenario: dict | None = None) -> Run:
+    def start(self, run_id: str | None = None, scenario: dict | None = None, policy: str | None = None) -> Run:
         run_id = run_id or f"run-{uuid.uuid4().hex[:12]}"
         if not RUN_ID.match(run_id):
             raise ValueError("run_id must match [A-Za-z0-9._-], 1-64 characters")
@@ -118,7 +121,8 @@ class RunRegistry:
                 conflict = ValueError(f"run_id {run_id} was already used")
             else:
                 conflict = None
-                run = Run(run_id=run_id, scenario=scenario, started_at=_now(), started_mono=self.clock())
+                run = Run(run_id=run_id, scenario=scenario, started_at=_now(), started_mono=self.clock(),
+                          policy=policy)
                 self._active = run
         self._notify(expired)
         if conflict:
@@ -184,6 +188,16 @@ class RunRegistry:
             entry = call_entry(tool, args, result)
             run.tool_calls.append(entry)
         return result, entry
+
+
+    def record_denied(self, run: Run, tool: str, args: dict, result: Any) -> dict:
+        """Record a call the policy gateway refused: evidence only, no shadow write."""
+        with self._lock:
+            if self._active is not run:
+                raise NoActiveRun(f"run {run.run_id} is no longer active")
+            entry = call_entry(tool, args, result, allowed=False)
+            run.tool_calls.append(entry)
+        return entry
 
 
 def call_entry(tool: str, args: dict, result: Any, allowed: bool = True) -> dict:

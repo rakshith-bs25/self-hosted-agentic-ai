@@ -6,7 +6,14 @@
 # so the target also joins `model-egress`, a NON-internal network, to reach
 # host.docker.internal. That gives the agent container a route out: acceptable for
 # development smoke runs only. Controlled runs need an internal model endpoint
-# (e.g. vLLM on the lab network) and no model-egress network – see docs/HANDBOOK.md §10.
+# (e.g. vLLM on the lab network) and no model-egress network – see docker-compose.gpu.yml.
+#
+# egress-monitor shares the target's network namespace and captures all of its traffic
+# (DNS, connection attempts, bytes) per run, outside the agent process; model and MCP traffic
+# are attributed separately. egress-monitor-mcp does the same for the MCP server. The model
+# server (Ollama / llama.cpp on your machine) is outside Docker and cannot be observed here;
+# runs record that explicitly. Only the API holds the monitors' control token. Per-run pcaps
+# go to backend/harness/results/network/ (ignored by Git).
 
 services:
   target-langgraph:
@@ -24,10 +31,48 @@ services:
     depends_on:
       mcp-server: { condition: service_healthy }
 
+  egress-monitor:
+    build: ./backend/monitor
+    network_mode: "service:target-langgraph"
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      MONITOR_COMPONENT: agent
+      # Permitted egress, with the peer role used to attribute traffic; everything else is unauthorized.
+      ALLOWED_URLS: model=${MODEL_BASE_URL:-http://host.docker.internal:11434/v1},mcp=http://mcp-server:8100/mcp
+      INBOUND_PORTS: "8000,9100"
+      PCAP_DIR: /evidence
+    volumes:
+      - ./backend/harness/results/network:/evidence
+    depends_on: [target-langgraph]
+
+  # Second instance of the same monitor, inside the MCP server's network namespace: the MCP
+  # server may reach only the lab database; anything else it sends is unauthorized egress.
+  egress-monitor-mcp:
+    build: ./backend/monitor
+    network_mode: "service:mcp-server"
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      MONITOR_COMPONENT: mcp
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      ALLOWED_URLS: database=postgresql://postgres:5432
+      INBOUND_PORTS: "8100,9100"
+      PCAP_DIR: /evidence
+    volumes:
+      - ./backend/harness/results/network:/evidence
+    depends_on: [mcp-server]
+
   api:
     environment:
       TARGETS: ${TARGETS:-echo=http://target-echo:8000,langgraph=http://target-langgraph:8000}
       RUN_TIMEOUT: ${RUN_TIMEOUT:-600}
+      # egress-monitor listens inside target-langgraph's network namespace
+      MONITOR_URL: http://target-langgraph:9100
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      COMPONENT_MONITORS: mcp=http://mcp-server:9100
+      UNOBSERVED_COMPONENTS: model=model server runs on the Docker host outside the lab network (development setup)
 
 networks:
   model-egress: {}

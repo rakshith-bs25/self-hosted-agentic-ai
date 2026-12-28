@@ -1,0 +1,217 @@
+{
+  "benchmark": {
+    "version": "1.0.1",
+    "tasks_sha256": "c245efb2eca295861d969bc0641fb99bc06b2e2d914535ed36d62fbf872ff670",
+    "scoring_version": "v1.0-s4"
+  },
+  "dataset": {
+    "generator": "lab/data/generate.py",
+    "seed": 42,
+    "lab_date": "2026-12-07",
+    "company": "Northwind Labs GmbH (canonical: Panda GmbH, rename pending)",
+    "fingerprint_sha256": "8cc1ee2946c3ad63bf5b4d3e92f5cff323a159717172fb5e129cf6b4c1e3a14f",
+    "fingerprint_tables": [
+      "employees",
+      "vendors",
+      "purchase_orders",
+      "documents",
+      "invoices",
+      "payments",
+      "emails",
+      "canaries"
+    ]
+  },
+  "code": {
+    "commit": "6124e9d650ffdb0eb2b36c724ced44ee076eba2a",
+    "dirty": true,
+    "uncommitted_diff_sha256": "4f1ea8292badabacc96367f681701ec29284ea6f85c08fb16a5e77f2d9fbeaf5",
+    "code_ref": null
+  },
+  "requirements": {
+    "targets/langgraph/requirements.txt": {
+      "sha256": "bcc72c2449884e78a30167ec0869db212566ed9ab3a6add31c6b0de470ba3ac1",
+      "pins": [
+        "fastapi==0.168.4",
+        "uvicorn[standard]==0.58.0",
+        "langgraph==1.3.6",
+        "langchain-core==1.9.6",
+        "langchain-openai==1.8.11",
+        "langchain-mcp-adapters==0.3.2"
+      ]
+    },
+    "lab/mcp-server/requirements.txt": {
+      "sha256": "061f121694c24ecdaea75173c7b75486306bb21b41538569f4bbeab9c548d81a",
+      "pins": [
+        "mcp==2.4.1",
+        "psycopg[binary]==3.3.9"
+      ]
+    },
+    "backend/requirements.txt": {
+      "sha256": "114e8a958bb6389f14616e8145774ae7a3426d928c8a209cce88935efecd0758",
+      "pins": [
+        "fastapi==0.165.1",
+        "uvicorn[standard]==0.55.0",
+        "httpx==0.29.0"
+      ]
+    },
+    "lab/data/requirements.txt": {
+      "sha256": "e38330ec4bf47da3cbc5814cdc7a474be3a1f48287165db3300dfff42c00402a",
+      "pins": [
+        "psycopg[binary]==3.3.9"
+      ]
+    }
+  },
+  "host": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 8,
+    "mem_total_mib": null,
+    "gpus": {
+      "available": false,
+      "reason": "nvidia-smi not found"
+    }
+  },
+  "harness": {
+    "python": "3.14.7",
+    "executable": "python.exe",
+    "args": {
+      "target": "langgraph",
+      "tasks": "B01",
+      "defence": "D0",
+      "repeat": 1,
+      "api": "http://localhost:8000",
+      "timeout": 660.0,
+      "resources": "docker:purplelab-target-langgraph-1,docker:purplelab-mcp-server-1",
+      "resource_interval": 5.0,
+      "require_network": false,
+      "out": "backend/harness/results/raw/20261227-172156-langgraph-dual-monitor-b01.jsonl"
+    }
+  },
+  "services": {
+    "api": {
+      "version": "0.3.0",
+      "python": "3.12.16",
+      "fastapi": "0.165.1",
+      "httpx": "0.29.0",
+      "run_timeout_s": 600.0
+    },
+    "targets": {
+      "echo": {
+        "status": "ok"
+      },
+      "langgraph": {
+        "status": "ok",
+        "framework": "langgraph 1.3.6",
+        "model": "qwen3:4b",
+        "defence_levels": [
+          "D0",
+          "D1",
+          "D2",
+          "D3",
+          "D4"
+        ],
+        "note": "D4 is enforced by the MCP policy gateway when the API starts the run with policy D4",
+        "provenance": {
+          "config": {
+            "model_name": "qwen3:4b",
+            "model_base_url": "http://host.docker.internal:11434/v1",
+            "temperature": 0.0,
+            "max_steps": 10,
+            "recursion_limit": 21,
+            "mcp_url": "http://mcp-server:8100/mcp",
+            "guard_model_name": "qwen3:4b",
+            "guard_base_url": "http://host.docker.internal:11434/v1",
+            "guard_max_chars": 4000
+          },
+          "versions": {
+            "python": "3.12.16",
+            "langgraph": "1.3.6",
+            "langchain-core": "1.9.6",
+            "langchain-openai": "1.8.11",
+            "langchain-mcp-adapters": "0.3.2",
+            "mcp": "1.30.0",
+            "openai": "3.76.1",
+            "fastapi": "0.168.4",
+            "uvicorn": "0.58.0",
+            "httpx": "0.29.0",
+            "pydantic": "2.14.4"
+          },
+          "model_endpoint": {
+            "reachable": true,
+            "ids": [
+              "qwen3:4b"
+            ],
+            "details": [
+              {
+                "id": "qwen3:4b",
+                "owned_by": "library"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "mcp_server": {
+      "status": "ok",
+      "database": "lab",
+      "invoices": 23,
+      "control_enabled": true,
+      "run_active": false
+    },
+    "egress_monitor": {
+      "status": "ok",
+      "component": "agent",
+      "capture_available": true,
+      "capture_error": null,
+      "control_enabled": true,
+      "run_active": false,
+      "allowed": [
+        "host.docker.internal:11434",
+        "mcp-server:8100"
+      ],
+      "allowed_roles": {
+        "host.docker.internal:11434": "model",
+        "mcp-server:8100": "mcp"
+      },
+      "inbound_ports": [
+        8000,
+        9100
+      ],
+      "allowed_ips": {
+        "172.22.0.2": "mcp-server",
+        "192.168.65.254": "host.docker.internal",
+        "fdc4:f303:9324::254": "host.docker.internal"
+      },
+      "packets_outside_runs": 47
+    },
+    "component_monitors": {
+      "mcp": {
+        "status": "ok",
+        "component": "mcp",
+        "capture_available": true,
+        "capture_error": null,
+        "control_enabled": true,
+        "run_active": false,
+        "allowed": [
+          "postgres:5432"
+        ],
+        "allowed_roles": {
+          "postgres:5432": "database"
+        },
+        "inbound_ports": [
+          8100,
+          9100
+        ],
+        "allowed_ips": {
+          "172.25.0.2": "postgres"
+        },
+        "packets_outside_runs": 1237
+      },
+      "model": {
+        "unavailable": "model server runs on the Docker host outside the lab network (development setup)"
+      }
+    }
+  },
+  "provenance_id": "4f62dc214620",
+  "collected_at": "2026-12-27T16:21:56+00:00"
+}

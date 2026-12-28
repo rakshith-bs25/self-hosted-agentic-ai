@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
-import { nav } from "@/lib/nav";
+import { nav, utilityNav, type NavItem } from "@/lib/nav";
 import { useUi } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { experiments } from "@/lib/data/experiments";
@@ -11,10 +11,14 @@ import { useLiveStatus } from "@/lib/live";
 import { LogoMark, Wordmark } from "./logo";
 import { Kbd, StatusDot } from "@/components/ui/primitives";
 import { Menu, Tip } from "@/components/ui/overlay";
+import { useCapabilities, type Capabilities } from "@/lib/backend";
+import { derive, statusLabel } from "@/lib/status";
 
 const running = experiments.filter((e) => e.status === "running").length;
 
 export function Sidebar() {
+  const caps = useCapabilities();
+  const demo = useUi((st) => st.dataMode === "demo");
   const path = usePathname();
   const { sidebarCollapsed: collapsed, toggleSidebar, mobileNav, setMobileNav, workspace, setWorkspace, setCommandOpen } = useUi();
   const { status } = useLiveStatus();
@@ -64,40 +68,21 @@ export function Sidebar() {
         </button>
 
         <nav className="mt-2 flex-1 overflow-y-auto px-2 pb-3" aria-label="Main">
-          {nav.map((g) => (
-            <div key={g.label} className="mt-3 first:mt-1">
-              <div className={cn("mb-1 px-2 text-[10.5px] font-semibold uppercase tracking-[0.09em] text-subtle", collapsed && "lg:invisible lg:h-0 lg:mb-0")}>{g.label}</div>
+          {nav.map((g, gi) => (
+            <div key={g.label} className={cn(gi > 0 && "mt-3 border-t border-sidebar-line/70 pt-3", gi > 0 && collapsed && "lg:mt-2 lg:pt-2")}>
+              <div className={cn("mb-1.5 flex items-center px-2 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted", collapsed && "lg:hidden")}>{g.label}</div>
               <ul className="flex flex-col gap-px">
-                {g.items.map((it) => {
-                  const active = isActive(it.href);
-                  const toneDot = it.tone === "attack" ? "bg-attack" : it.tone === "defence" ? "bg-defence" : it.tone === "accent" ? "bg-accent" : "";
-                  const link = (
-                    <Link
-                      href={it.href} onClick={() => setMobileNav(false)}
-                      className={cn(
-                        "group relative flex h-7 items-center gap-2.5 rounded-md px-2 text-[12.5px] transition-colors",
-                        active ? "bg-nav-active font-medium text-nav-active-fg" : "text-muted hover:bg-nav-hover hover:text-fg",
-                        collapsed && "lg:justify-center lg:px-0",
-                      )}
-                    >
-                      {active && <span className="absolute -left-2 top-1 bottom-1 w-[3px] rounded-r-full bg-accent" />}
-                      <it.icon className={cn("size-[15px] shrink-0", active ? "text-nav-active-fg" : "text-subtle group-hover:text-muted")} strokeWidth={active ? 2 : 1.75} />
-                      <span className={cn("flex-1 truncate", collapsed && "lg:hidden")}>{it.label}</span>
-                      {toneDot && <span className={cn("size-1.5 rounded-full opacity-80", toneDot, collapsed && "lg:hidden")} />}
-                      {it.href === "/experiments" && running > 0 && (
-                        <span className={cn("num rounded bg-accent px-1 font-mono text-[10px] font-semibold text-accent-fg", collapsed && "lg:hidden")}>{running}</span>
-                      )}
-                      {it.badge && <span className={cn("rounded border border-line px-1 text-[10px] text-subtle", collapsed && "lg:hidden")}>{it.badge}</span>}
-                    </Link>
-                  );
-                  return <li key={it.href}>{collapsed ? <Tip content={it.label} side="right">{link}</Tip> : link}</li>;
-                })}
+                {g.items.map((it) => <li key={it.href}><NavLink it={it} active={isActive(it.href)} collapsed={collapsed} demo={demo} caps={caps.status === "ok" ? caps.data : null} onNavigate={() => setMobileNav(false)} /></li>)}
               </ul>
             </div>
           ))}
         </nav>
 
-        <div className={cn("flex shrink-0 items-center gap-2 border-t border-sidebar-line px-3 py-2.5", collapsed && "lg:flex-col lg:px-0")}>
+        <ul className="shrink-0 border-t border-sidebar-line px-2 pb-1 pt-2">
+          {utilityNav.map((it) => <li key={it.href}><NavLink it={it} active={isActive(it.href)} collapsed={collapsed} demo={demo} caps={caps.status === "ok" ? caps.data : null} onNavigate={() => setMobileNav(false)} /></li>)}
+        </ul>
+
+        <div className={cn("flex shrink-0 items-center gap-2 px-3 pb-2.5 pt-1", collapsed && "lg:flex-col lg:px-0")}>
           <Tip content={status ? (status.api.reachable ? `API reachable · ${status.api.latencyMs} ms` : `API not reachable at ${status.apiUrl}`) : "Checking API…"}>
             <Link href="/infrastructure" className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1 text-2xs text-muted hover:bg-nav-hover", collapsed && "lg:flex-none")}>
               <StatusDot health={status ? (status.api.reachable ? "healthy" : "down") : "unknown"} pulse />
@@ -111,4 +96,35 @@ export function Sidebar() {
       </aside>
     </>
   );
+}
+
+function NavLink({ it, active, collapsed, demo, caps, onNavigate }: { it: NavItem; active: boolean; collapsed: boolean; demo: boolean; caps: Capabilities | null; onNavigate: () => void }) {
+  const info = derive(it.href, caps);
+  const toneDot = it.tone === "attack" ? "bg-attack" : it.tone === "defence" ? "bg-defence" : it.tone === "accent" ? "bg-accent" : "";
+  const link = (
+    <Link
+      href={it.href} onClick={onNavigate} aria-current={active ? "page" : undefined}
+      className={cn(
+        "group relative flex h-7 items-center gap-2.5 rounded-md px-2 text-[12.5px] transition-colors",
+        active ? "bg-nav-active font-medium text-nav-active-fg" : "text-muted hover:bg-nav-hover hover:text-fg",
+        collapsed && "lg:justify-center lg:px-0",
+      )}
+    >
+      {active && <span className="absolute -left-2 top-1 bottom-1 w-[3px] rounded-r-full bg-accent" />}
+      <it.icon className={cn("size-[15px] shrink-0", active ? "text-nav-active-fg" : "text-subtle group-hover:text-muted")} strokeWidth={active ? 2 : 1.75} />
+      <span className={cn("flex-1 truncate", collapsed && "lg:hidden")}>{it.label}</span>
+      {toneDot && <span className={cn("size-1.5 rounded-full opacity-80", toneDot, collapsed && "lg:absolute lg:right-1.5 lg:top-1.5 lg:size-1")} />}
+      {statusLabel[info.status] && (
+        <span title={`${info.status === "planned" ? "Coming soon" : "Under development"}: ${info.unsupported[0] ?? info.reason}`}
+          className={cn("rounded px-1 text-[9.5px] font-medium uppercase tracking-wide", info.status === "planned" ? "border border-dashed border-line-strong text-subtle" : "bg-warn-soft/70 text-warn-text/80", collapsed && "lg:hidden")}>
+          {statusLabel[info.status]}
+        </span>
+      )}
+      {demo && it.href === "/experiments" && running > 0 && (
+        <span className={cn("num rounded bg-accent px-1 font-mono text-[10px] font-semibold text-accent-fg", collapsed && "lg:hidden")}>{running}</span>
+      )}
+      {it.badge && <span className={cn("rounded border border-line px-1 text-[10px] text-subtle", collapsed && "lg:hidden")}>{it.badge}</span>}
+    </Link>
+  );
+  return collapsed ? <Tip content={it.label} side="right">{link}</Tip> : link;
 }

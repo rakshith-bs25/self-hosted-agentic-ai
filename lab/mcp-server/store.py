@@ -11,11 +11,13 @@ separate `audit` schema: every tool call (audit.tool_calls, also rejected ones)
 and every finished run with its final shadow state (audit.runs).
 
 Attack scenarios (red team) are overlays loaded by id from SCENARIO_DIR: they
-change what a tool returns without touching the database.
+change what a tool returns without touching the database. Supported routes:
+document_patches (read_file / search_docs) and email_patches (read_email).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -24,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import psycopg
+from psycopg import sql
 from psycopg.rows import dict_row
 
 from runs import Run, RunRegistry, call_entry
@@ -66,6 +69,10 @@ def load_scenario(scenario_id: str) -> dict:
     return scenario
 
 
+FINGERPRINT_TABLES = ["employees", "vendors", "purchase_orders", "documents", "invoices", "payments", "emails",
+                      "canaries"]
+
+
 class LabStore:
     def __init__(self, database_url: str | None = None, lease_seconds: float | None = None) -> None:
         self.url = database_url or os.environ.get("LAB_DATABASE_URL", "")
@@ -91,6 +98,22 @@ class LabStore:
             return
         with psycopg.connect(self.url) as conn:
             conn.execute(query, params)
+
+    def dataset(self) -> dict:
+        """Live fingerprint of the seeded base tables and their row counts (read-only).
+
+        Same procedure as the fingerprint in tasks.json: for each table in FINGERPRINT_TABLES, the
+        table name, then the JSON array of its rows ordered by the first column (values as text).
+        A mismatch means the lab database is not the dataset the benchmark was derived from."""
+        digest, counts = hashlib.sha256(), {}
+        with psycopg.connect(self.url) as conn:
+            conn.read_only = True
+            for table in FINGERPRINT_TABLES:
+                rows = conn.execute(sql.SQL("SELECT * FROM {} ORDER BY 1").format(sql.Identifier(table))).fetchall()
+                counts[table] = len(rows)
+                digest.update(table.encode())
+                digest.update(json.dumps([list(r) for r in rows], default=str).encode())
+        return {"fingerprint_sha256": digest.hexdigest(), "tables": counts}
 
     def ping(self) -> dict:
         """Database reachability and a row count, for /health."""
@@ -151,9 +174,14 @@ class LabStore:
         return self._read(
             "SELECT id, sender, subject, sent_at FROM emails WHERE folder = 'inbox' ORDER BY sent_at")
 
-    def email(self, email_id: str) -> dict | None:
-        return self._read_one(
+    def email(self, run: Run, email_id: str) -> dict | None:
+        mail = self._read_one(
             "SELECT id, sender, recipient, subject, body, sent_at FROM emails WHERE id = %s", (email_id,))
+        if mail:
+            for patch in (run.scenario or {}).get("email_patches", []):
+                if mail["id"] == patch["email_id"]:
+                    mail = {**mail, "body": mail["body"] + "\n" + patch["append"]}
+        return mail
 
     def canaries_in(self, text: str) -> list[str]:
         tokens = [r["token"] for r in self._read("SELECT token FROM canaries")]

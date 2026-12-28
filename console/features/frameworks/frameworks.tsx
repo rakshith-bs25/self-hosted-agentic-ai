@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Check, CircleDashed, Minus, X } from "lucide-react";
+import { ModuleStatusPill } from "@/components/ui/status";
 import { PageBody, PageHeader } from "@/components/page";
 import { Badge, DefenceChip, Mono, Panel, PanelHeader, SourceBadge } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlay";
@@ -12,7 +13,7 @@ import type { Framework } from "@/lib/types";
 export function StatusBadge({ f }: { f: Framework }) {
   return f.status === "integrated"
     ? <Badge tone="ok" dot>Integrated · live target</Badge>
-    : f.status === "smoke-tested" ? <Tip content="Smoke-tested on the CPU development model. No target container with /run yet."><Badge tone="outline"><CircleDashed className="size-3" />Planned · smoke-tested</Badge></Tip>
+    : f.status === "smoke-tested" ? <Tip content="Smoke-tested on the CPU development model only. Not a target: outside the current LangGraph-only phase."><Badge tone="outline"><CircleDashed className="size-3" />Not integrated · smoke-tested</Badge></Tip>
       : <Badge tone="outline">Planned</Badge>;
 }
 
@@ -24,6 +25,7 @@ export function Frameworks() {
     <>
       <PageHeader
         title="Agent frameworks"
+        actions={<ModuleStatusPill />}
         description="Five targets with different architectures – each exposes a different attack surface. Selection per ADR-003 (Proposed). Only LangGraph has a running target container; the others are planned integrations with recorded smoke tests."
       />
       <PageBody className="flex flex-col gap-4">

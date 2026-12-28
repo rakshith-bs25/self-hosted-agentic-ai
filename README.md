@@ -276,11 +276,12 @@ For framework-specific execution instructions, see [smoke tests](smoke-tests/REA
 | Synthetic finance dataset | Integrated |
 | Framework survey and local smoke tests | Preliminary results recorded |
 | Framework selection ADR | Proposed |
-| LangGraph target | Integrated with API, MCP and local model (development) |
+| LangGraph target | Integrated with API, MCP and local model; defence levels D0–D4 implemented (development runs) |
 | Unified PostgreSQL-backed MCP server | Implemented; Compose build not yet verified |
 | Benchmark v1.0 | Draft specification and scorer |
-| Complete attack–defence–retest workflow | Pending integration |
-| GPU runtime and vLLM deployment | Pending |
+| Complete attack–defence–retest workflow | First LangGraph pass on CPU, single runs ([results](backend/harness/results/raw/2026-12-27-langgraph-stages-3-5.md)); 8 D4 runs and GPU repetitions pending |
+| Measurement infrastructure (resources, packet-level egress, provenance, CSV) | Implemented and tested; no measured run yet |
+| GPU runtime and vLLM deployment | Configuration prepared (`docker-compose.gpu.yml`, `backend/harness/plans/official-gpu.toml`); not validated on the server |
 | Primary model selection | Pending |
 | Official comparative experiments | Pending |
 | Console | Initial skeleton |

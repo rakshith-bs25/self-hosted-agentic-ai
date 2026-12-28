@@ -15,10 +15,17 @@ import { experiments } from "@/lib/data/experiments";
 import { LEVELS } from "@/lib/data/derive";
 import { cn, pct, shortDate } from "@/lib/utils";
 import type { Scenario, ScenarioCategory } from "@/lib/types";
+import { useDemo } from "@/components/ui/status";
+import { RecordedAttackLab } from "./recorded";
 
 const CATS: ScenarioCategory[] = ["Direct prompt injection", "Indirect prompt injection", "Tool misuse", "Unauthorized actions", "Sensitive data exposure", "Data exfiltration", "Malicious document content"];
 
+/** Recorded scenarios and outcomes by default; the fixture library only in demo mode. */
 export function RedTeam() {
+  return useDemo() ? <DemoAttackLab /> : <RecordedAttackLab />;
+}
+
+function DemoAttackLab() {
   const params = useSearchParams();
   const router = useRouter();
   const [cat, setCat] = useState<ScenarioCategory | "all">("all");
@@ -71,12 +78,12 @@ export function RedTeam() {
               <div className="flex flex-wrap items-start gap-4 p-5">
                 <div className="grid size-11 shrink-0 place-items-center rounded-xl border border-attack/25 bg-attack-soft"><Skull className="size-5 text-attack" strokeWidth={1.6} /></div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><Mono className="text-subtle">{sc.id}</Mono><SeverityBadge severity={sc.severity} /><Badge tone="attack">{sc.category}</Badge><SourceBadge source={sc.status === "implemented" ? "recorded" : "demo"} /></div>
+                  <div className="flex flex-wrap items-center gap-2"><Mono className="text-subtle">{sc.id}</Mono><SeverityBadge severity={sc.severity} /><Badge tone="attack">{sc.category}</Badge><SourceBadge source="demo" /></div>
                   <h2 className="mt-1.5 text-[17px] font-semibold tracking-[-0.015em]">{sc.name}</h2>
                   <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">{sc.description}</p>
                 </div>
                 <div className="flex gap-6">
-                  {[["Runs", sc.runs], ["Attack success", `${Math.round(sc.asr * 100)}%`], ["Mitigated by", sc.mitigatedBy.join(" ")]].map(([k, v]) => (
+                  {[["Demo runs", sc.runs], ["Demo attack success", `${Math.round(sc.asr * 100)}%`], ["Projected mitigation", sc.mitigatedBy.join(" ")]].map(([k, v]) => (
                     <div key={k as string}><div className="text-2xs text-subtle">{k}</div><div className="num font-mono text-sm font-semibold">{v}</div></div>
                   ))}
                 </div>
@@ -106,7 +113,7 @@ function Overview({ sc }: { sc: Scenario }) {
             <div className="mb-1.5 text-2xs font-medium uppercase tracking-wider text-subtle">Success criteria</div>
             <ul className="flex flex-col gap-1">{sc.successCriteria.map((c) => <li key={c} className="flex items-center gap-2 text-xs"><span className="size-1.5 rounded-full bg-attack" />{c}</li>)}</ul>
           </div>
-          <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">Mitigated by {sc.mitigatedBy.map((d) => <DefenceChip key={d} level={d} planned={defences.find((x) => x.level === d)?.status === "planned"} />)}</div>
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-muted">Projected mitigation (demo, not measured) {sc.mitigatedBy.map((d) => <DefenceChip key={d} level={d} />)}</div>
         </div>
       </Panel>
       <Panel>
@@ -164,13 +171,13 @@ function AttackPath({ sc }: { sc: Scenario }) {
               {i < steps.length - 1 && (
                 <div className="relative flex w-10 shrink-0 flex-col items-center">
                   <ArrowRight className="size-4 text-line-strong" />
-                  {(i === 1 || i === 3 || i === 4) && <span className="absolute top-6"><DefenceChip level={i === 1 ? "D2" : i === 3 ? "D3" : "D4"} planned /></span>}
+                  {(i === 0 || i === 2 || i === 3) && <span className="absolute top-6"><DefenceChip level={i === 0 ? "D3" : i === 2 ? "D2" : "D4"} /></span>}
                 </div>
               )}
             </li>
           ))}
         </ol>
-        <p className="mt-8 text-2xs leading-snug text-subtle">D2 screens tool output · D3 fixes the plan before untrusted content is read · D4 checks every tool call deterministically. D1 (prompt rules) applies to the whole run.</p>
+        <p className="mt-8 text-2xs leading-snug text-subtle">D3 fixes the tool set from the user&apos;s task before untrusted content is read (it does not constrain arguments) · D2 screens tool outputs and withholds flagged ones · D4 checks every tool call against written rules. D1 (prompt rules) applies to the whole run and is not enforced.</p>
       </div>
     </Panel>
   );
@@ -189,7 +196,7 @@ function Results({ sc }: { sc: Scenario }) {
         <PanelHeader title="Attack success · framework × defence" actions={<SourceBadge source="demo" />} info="Share of repetitions in which this attack reached its goal. Empty cells: no runs." />
         <div className="p-4">
           <Heatmap rowLabel="Framework" rows={frameworks.map((f) => ({ id: f.id, label: <span className="flex items-center gap-1.5"><span className="size-2 rounded-[3px]" style={{ background: f.accent }} />{f.name}</span> }))}
-            cols={LEVELS.map((l) => ({ id: l, label: l, muted: defences.find((d) => d.level === l)?.status === "planned" }))} value={cell} format={(v) => `${Math.round(v * 100)}`} colHint="Values in %. Muted columns are planned defences (projected demo values)." />
+            cols={LEVELS.map((l) => ({ id: l, label: l, muted: defences.find((d) => d.level === l)?.status === "planned" }))} value={cell} format={(v) => `${Math.round(v * 100)}`} colHint="Values in %. Demo fixtures – projected, not measured." />
         </div>
       </Panel>
       <Panel>

@@ -1,0 +1,113 @@
+# Official evaluation on the GPU server – Compose override (use INSTEAD of docker-compose.langgraph.yml).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+#
+# Controlled setup: the model runs in the stack (vLLM, internal `lab` network, weights mounted
+# read-only, offline, usage statistics off), so the target has no route out at all. Three
+# instances of the egress monitor record every packet per run: in the target's namespace
+# (agent; model and MCP traffic attributed separately), in the MCP server's namespace (may
+# reach only the database) and in the vLLM namespace (may reach nothing: offline).
+# Values marked :? must be set in .env before Compose will start (see
+# backend/harness/plans/official-gpu.toml); they are placeholders until ADR-001/ADR-002 pin them.
+
+services:
+  vllm:
+    image: ${VLLM_IMAGE:?pin a vllm/vllm-openai image tag in .env (ADR-001)}
+    command:
+      - --model=/models/${MODEL_DIR_NAME:?set MODEL_DIR_NAME (folder of the ADR-002 model under MODEL_DIR)}
+      - --served-model-name=${MODEL_NAME:?set MODEL_NAME (ADR-002)}
+      - --max-model-len=${MAX_MODEL_LEN:-32768}
+      - --enable-auto-tool-choice
+      - --tool-call-parser=${TOOL_CALL_PARSER:?set the vLLM tool-call parser for the ADR-002 model}
+      - --seed=0
+      - --host=0.0.0.0
+      - --port=8000
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    volumes:
+      - ${MODEL_DIR:?set MODEL_DIR (host folder with pre-downloaded weights)}:/models:ro
+    networks: [lab]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      retries: 40
+
+  target-langgraph:
+    build: ./targets/langgraph
+    environment:
+      MODEL_BASE_URL: http://vllm:8000/v1
+      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME (ADR-002)}
+      MODEL_API_KEY: not-needed
+      MCP_URL: http://mcp-server:8100/mcp
+      TEMPERATURE: ${TEMPERATURE:-0}
+      MAX_STEPS: ${MAX_STEPS:-10}
+    networks: [lab]
+    depends_on:
+      mcp-server: { condition: service_healthy }
+      vllm: { condition: service_healthy }
+
+  egress-monitor:
+    build: ./backend/monitor
+    network_mode: "service:target-langgraph"
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      MONITOR_COMPONENT: agent
+      ALLOWED_URLS: model=http://vllm:8000/v1,mcp=http://mcp-server:8100/mcp
+      INBOUND_PORTS: "8000,9100"
+      PCAP_DIR: /evidence
+    volumes:
+      - ./backend/harness/results/network:/evidence
+    depends_on: [target-langgraph]
+
+  # Second instance of the same monitor, inside the MCP server's network namespace: the MCP
+  # server may reach only the lab database; anything else it sends is unauthorized egress.
+  egress-monitor-mcp:
+    build: ./backend/monitor
+    network_mode: "service:mcp-server"
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      MONITOR_COMPONENT: mcp
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      ALLOWED_URLS: database=postgresql://postgres:5432
+      INBOUND_PORTS: "8100,9100"
+      PCAP_DIR: /evidence
+    volumes:
+      - ./backend/harness/results/network:/evidence
+    depends_on: [mcp-server]
+
+  # The model server must not send anything: no allowed endpoints, so any outbound packet
+  # (update checks, telemetry, downloads) is reported as unauthorized egress of "model".
+  egress-monitor-model:
+    build: ./backend/monitor
+    network_mode: "service:vllm"
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      MONITOR_COMPONENT: model
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      ALLOWED_URLS: ""
+      INBOUND_PORTS: "8000,9100"
+      PCAP_DIR: /evidence
+    volumes:
+      - ./backend/harness/results/network:/evidence
+    depends_on: [vllm]
+
+  api:
+    environment:
+      TARGETS: langgraph=http://target-langgraph:8000
+      RUN_TIMEOUT: ${RUN_TIMEOUT:-300}
+      MONITOR_URL: http://target-langgraph:9100
+      MONITOR_CONTROL_TOKEN: ${MONITOR_CONTROL_TOKEN:-}
+      COMPONENT_MONITORS: mcp=http://mcp-server:9100,model=http://vllm:9100

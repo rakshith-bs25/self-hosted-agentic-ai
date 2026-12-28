@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Cpu, HardDrive, PlugZap, Plus, Server } from "lucide-react";
+import { DemoGate, ModuleStatusPill } from "@/components/ui/status";
+import { ServedModel } from "./served";
 import { PageBody, PageHeader } from "@/components/page";
 import { Badge, Button, Field, HealthBadge, Input, KeyValue, Mono, NativeSelect, Panel, PanelHeader, SourceBadge, Switch } from "@/components/ui/primitives";
 import { Modal, Tip } from "@/components/ui/overlay";
@@ -23,10 +25,10 @@ export function Models() {
 
   return (
     <>
-      <PageHeader title="Model registry" description="Local development models and the ADR-002 screening candidates for the RTX 6000 Ada Generation (48 GB). Server models are planned until GPU inference is validated."
-        actions={<Button variant="primary" icon={Plus} onClick={() => setAdd(true)}>Add endpoint</Button>} />
+      <PageHeader title="Model registry" description="Local development models and the ADR-002 screening candidates for the RTX 6000 Ada Generation (48 GB). Server models are planned until GPU inference is validated. The model actually in use is read live from the target."
+        actions={<><ModuleStatusPill /><Button variant="primary" icon={Plus} onClick={() => setAdd(true)}>Add endpoint</Button></>} />
       <PageBody className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <Panel className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[980px] text-left text-xs">
@@ -55,7 +57,8 @@ export function Models() {
             </div>
           </Panel>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <DemoGate title="Model comparison" reason="Screening scores are demo values until the ADR-002 screening runs on the GPU server.">
             <Panel>
               <PanelHeader title="Model comparison" meta={`${cmp.length} selected`} actions={<SourceBadge source="demo" />} />
               <div className="flex flex-col gap-4 p-4">
@@ -80,8 +83,10 @@ export function Models() {
                 ))}
               </div>
             </Panel>
+            </DemoGate>
             <Panel>
-              <PanelHeader title="GPU memory plan" meta="RTX 6000 Ada Generation · 48 GB" icon={Cpu} info="Weights at the listed quantisation; KV cache and a guard model need the remaining headroom." />
+              <ServedModel />
+            <PanelHeader title="GPU memory plan" meta="RTX 6000 Ada Generation · 48 GB" icon={Cpu} info="Weights at the listed quantisation; KV cache and a guard model need the remaining headroom." />
               <div className="p-4">
                 <div className="flex h-7 w-full overflow-hidden rounded-md border border-line bg-surface-2">
                   {server.filter((x) => cmp.includes(x.id)).map((x, i) => (

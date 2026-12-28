@@ -12,11 +12,18 @@ import { DEFENCE_FACTOR } from "@/lib/data/experiments";
 import { useUi } from "@/lib/store";
 import { cn, pct, shortDate } from "@/lib/utils";
 import type { DefenceLevel, McpTool } from "@/lib/types";
+import { useDemo } from "@/components/ui/status";
+import { RecordedDefenceLab } from "./recorded";
 
 const FALSE_POS: Record<DefenceLevel, number> = { D0: 0, D1: 0.01, D2: 0.07, D3: 0.04, D4: 0.03 };
 const OVERHEAD: Record<DefenceLevel, string> = { D0: "—", D1: "+2%", D2: "+35%", D3: "+60%", D4: "+1%" };
 
+/** Implemented configurations and recorded outcomes by default; projections only in demo mode. */
 export function BlueTeam() {
+  return useDemo() ? <DemoDefenceLab /> : <RecordedDefenceLab />;
+}
+
+function DemoDefenceLab() {
   const [level, setLevel] = useState<DefenceLevel>("D4");
   const def = defences.find((d) => d.level === level)!;
   const [perms, setPerms] = useState<Record<string, McpTool["permission"]>>(Object.fromEntries(mcpTools.map((t) => [t.name, t.permission])));
@@ -28,8 +35,8 @@ export function BlueTeam() {
       <PageHeader
         eyebrow={<><span className="size-1.5 rounded-full bg-defence" />Blue team</>}
         title="Defence lab"
-        description="Five defence levels from prompt rules to an out-of-band policy gateway. D0 and D1 are implemented in the LangGraph target; D2–D4 are planned – their numbers here are projected demonstration values."
-        actions={<Button variant="primary" icon={ShieldCheck} onClick={() => toast({ title: "Policy draft saved", body: "Session only – the gateway is not implemented yet.", tone: "defence" })}>Save policy draft</Button>}
+        description="Demo mode: all figures, toggles and charts on this page are projected demonstration values. D0–D4 are implemented; their recorded outcomes are in the default (recorded) view."
+        actions={<Button variant="primary" icon={ShieldCheck} onClick={() => toast({ title: "Demo only", body: "Nothing is saved. D4 rules live in lab/mcp-server/policy.py.", tone: "defence" })}>Save policy draft (demo)</Button>}
       />
       <PageBody className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-5">

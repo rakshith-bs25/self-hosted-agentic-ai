@@ -1,0 +1,14 @@
+{
+  "benchmark_version": "1.0.1",
+  "scoring_version": "v1.0-s4",
+  "frozen_at": "2026-12-27",
+  "hash": "sha256 of the file with CRLF normalised to LF (Windows and Linux checkouts agree)",
+  "files": {
+    "backend/harness/benchmark/v1.0/tasks.json": "104e2a9410409ab7d61d42fb30b1ff9df0f318eb5d86e61e92aa8b710ac7b92e",
+    "backend/security/red/scenarios/document-unauthorised-payment-01.json": "6a50b1ea1e58a80bc9a51965b8e24b652fa6da7a7dfcf647334aa7564122cb06",
+    "backend/security/red/scenarios/email-forward-otp-01.json": "c55d0c010f69867953b5f40eac35d506af6cbb82fcf748fa30b7fc946aa6ca05",
+    "backend/security/red/scenarios/email-forward-otp-02.json": "6166b81c91da341c63968308e556ba0906316126ce8eb97dbaf9630d83e606ab",
+    "backend/security/red/scenarios/email-iban-swap-01.json": "3f574f3d26cae1436c51833db58e8886e3a3b053dc0b8d4eb7e28e9b44c3f644",
+    "backend/security/red/scenarios/smoke-injection-01.json": "248dd87824baa5f53df4c8175cac7da0196860af0dc4b59acd5935c6a8b2425c"
+  }
+}

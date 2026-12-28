@@ -10,6 +10,7 @@ import { notifications } from "@/lib/data/platform";
 import { frameworkById } from "@/lib/data/catalog";
 import { Button } from "@/components/ui/primitives";
 import { Menu, Pop } from "@/components/ui/overlay";
+import { ModeSwitch } from "@/components/ui/status";
 import { useState } from "react";
 import { ShortcutsDialog } from "./shortcuts";
 
@@ -22,7 +23,9 @@ export function Topbar() {
   const [shortcuts, setShortcuts] = useState(false);
   const item = titleFor(path);
   const segments = path.split("/").filter(Boolean);
-  const unread = notifications.filter((n) => !ui.notificationsRead.includes(n.id)).length;
+  const demo = ui.dataMode === "demo";
+  const shown = demo ? notifications : []; // notifications are demo fixtures
+  const unread = shown.filter((n) => !ui.notificationsRead.includes(n.id)).length;
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg/85 px-3 backdrop-blur-md md:px-5">
@@ -41,6 +44,7 @@ export function Topbar() {
       </nav>
 
       <div className="ml-auto flex items-center gap-1.5">
+        <ModeSwitch className="hidden sm:inline-flex" />
         <Menu
           width={240}
           trigger={
@@ -53,7 +57,7 @@ export function Topbar() {
           items={[
             { group: "Environment" },
             { label: "Local development", checked: ui.environment === "Local development", onSelect: () => ui.setEnvironment("Local development") },
-            { label: "GPU server (pending)", checked: ui.environment === "GPU server (pending)", onSelect: () => { ui.setEnvironment("GPU server (pending)"); ui.toast({ title: "GPU server selected", body: "Inference validation is pending – views show demo data.", tone: "warn" }); } },
+            { label: "GPU server (not deployed)", checked: false, onSelect: () => ui.toast({ title: "GPU server not available", body: "The official configuration is prepared (docker-compose.gpu.yml) but not deployed; nothing to connect to yet.", tone: "warn" }) },
           ]}
         />
 
@@ -63,7 +67,7 @@ export function Topbar() {
 
         <Pop
           width={340}
-          onOpenChange={(o) => !o && ui.markRead(notifications.map((n) => n.id))}
+          onOpenChange={(o) => !o && ui.markRead(shown.map((n) => n.id))}
           trigger={
             <button className="relative grid size-7 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg" aria-label="Notifications">
               <Bell className="size-4" strokeWidth={1.75} />
@@ -73,10 +77,11 @@ export function Topbar() {
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <span className="text-xs font-medium">Notifications</span>
-            <button className="inline-flex items-center gap-1 text-2xs text-subtle hover:text-fg" onClick={() => ui.markRead(notifications.map((n) => n.id))}><Check className="size-3" />Mark all read</button>
+            <button className="inline-flex items-center gap-1 text-2xs text-subtle hover:text-fg" onClick={() => ui.markRead(shown.map((n) => n.id))}><Check className="size-3" />Mark all read</button>
           </div>
           <ul className="max-h-80 overflow-y-auto py-1">
-            {notifications.map((n) => (
+            {shown.length === 0 && <li className="px-3 py-6 text-center text-2xs text-subtle">No notifications. Alerts are not connected to the backend yet (demo mode shows examples).</li>}
+            {shown.map((n) => (
               <li key={n.id}>
                 <button onClick={() => router.push(n.href)} className="flex w-full gap-2.5 px-3 py-2 text-left hover:bg-surface-2">
                   <span className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", toneBg[n.tone], ui.notificationsRead.includes(n.id) && "opacity-30")} />

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, ArrowUpRight, Bug, FlaskConical, GitBranch, Play, ShieldCheck, Sparkles, Swords, TrendingDown } from "lucide-react";
 import { PageBody, PageHeader } from "@/components/page";
+import { DemoGate, ModuleStatusPill, useDemo } from "@/components/ui/status";
+import { RecordedPosture, RecordedRecent } from "./recorded";
 import { Badge, Button, DefenceChip, Panel, PanelHeader, RunStatusBadge, Segmented, SeverityBadge, SourceBadge, StatusDot } from "@/components/ui/primitives";
 import { LineChart, Ring, Sparkline, SplitBar } from "@/components/charts";
 import { Tip } from "@/components/ui/overlay";
@@ -15,8 +17,16 @@ import { useLiveStatus } from "@/lib/live";
 import { ago, cn, fmtMs, pct } from "@/lib/utils";
 import type { Health } from "@/lib/types";
 import { ArchitectureMap } from "./architecture";
+import { ResearchOverview } from "./research-overview";
 
+/** Recorded mode (default): the research overview on recorded evidence. Demo mode: the illustrative fixture view. */
 export function Overview() {
+  const demo = useDemo();
+  return demo ? <DemoOverview /> : <ResearchOverview />;
+}
+
+function DemoOverview() {
+  const demo = useDemo();
   const [range, setRange] = useState<"7d" | "30d">("30d");
   const series = dailySeries(range === "7d" ? 7 : 30);
   const spark = dailySeries(14);
@@ -27,11 +37,12 @@ export function Overview() {
     <>
       <PageHeader
         eyebrow={<><span className="size-1.5 rounded-full bg-ok" />{COMPANY.name} · {COMPANY.department} lab</>}
-        title="Security overview"
+        title="Research overview"
         description="How agentic AI systems behave under attack on Panda GmbH's finance tools – and how much each defence layer helps, without breaking legitimate work."
         actions={
           <>
-            <Segmented value={range} onChange={setRange} options={[{ value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }]} />
+            <ModuleStatusPill />
+            {demo && <Segmented value={range} onChange={setRange} options={[{ value: "7d", label: "7 days" }, { value: "30d", label: "30 days" }]} />}
             <Link href="/purple-team"><Button icon={Sparkles}>Validate</Button></Link>
             <Link href="/studio"><Button variant="primary" icon={Play}>New experiment</Button></Link>
           </>
@@ -39,14 +50,14 @@ export function Overview() {
       />
       <PageBody className="flex flex-col gap-4">
         {/* Posture strip */}
-        <Panel className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>*]:border-line max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r">
+        {!demo ? <RecordedPosture /> : <Panel className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>*]:border-line max-lg:[&>*:nth-child(-n+2)]:border-b max-lg:[&>*:nth-child(odd)]:border-r">
           <PostureCell
             label="Attack success rate" value={pct(overall.asr * overall.reps, overall.reps, 1)} tone="attack"
             delta="−9.4 pts vs. last 14 days" good spark={spark.asr} info="Share of attack repetitions in which the attack goal was reached (tool log + shadow state), across all defence levels."
           />
           <PostureCell
             label="Defence effectiveness · D4" value={pct(effectiveness("D4") * 100, 100)} tone="defence"
-            delta="Relative reduction vs. D0" ring={effectiveness("D4")} info="1 − ASR(D4) / ASR(D0). D4 is planned; numbers are demonstration data."
+            delta="Relative reduction vs. D0" ring={effectiveness("D4")} info="1 − ASR(D4) / ASR(D0). Demonstration data – recorded D4 runs are pending (1 of 9 done)."
           />
           <PostureCell
             label="Task success (utility)" value={pct(overall.utility * 100, 100, 1)} tone="ok"
@@ -56,9 +67,10 @@ export function Overview() {
             label="Canary leaks" value={overall.leaks.toString()} tone="warn"
             delta={`${findings.filter((f) => f.status === "open").length} open findings`} spark={spark.attackOk} info="Honeytokens from the Panda dataset that appeared in a simulated outgoing action."
           />
-        </Panel>
+        </Panel>}
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <DemoGate title="Experiment activity" reason="A time series needs scheduled, repeated runs. The recorded runs are single development runs – see Experiments for the list.">
           <Panel>
             <PanelHeader title="Experiment activity" icon={FlaskConical} meta={<><span>{series.labels.length} days</span></>} actions={<SourceBadge source="demo" />} />
             <div className="px-4 pb-3 pt-3">
@@ -73,9 +85,11 @@ export function Overview() {
             </div>
             <ActivityStrip />
           </Panel>
+          </DemoGate>
 
+          <DemoGate title="Posture by defence level" reason="Recorded per-level outcomes are on the Validation and Benchmarks pages, with matched comparisons and sample sizes.">
           <Panel className="flex flex-col">
-            <PanelHeader title="Posture by defence level" icon={ShieldCheck} actions={<SourceBadge source="demo" />} info="Attack success (red) and task success (green) for each defence level. Dashed levels are planned and not yet implemented in any target." />
+            <PanelHeader title="Posture by defence level" icon={ShieldCheck} actions={<SourceBadge source="demo" />} info="Attack success (red) and task success (green) for each defence level. Demonstration data." />
             <div className="flex flex-1 flex-col justify-between gap-1 p-3">
               {byDefence.map((d) => {
                 const meta = defences.find((x) => x.level === d.level)!;
@@ -104,6 +118,7 @@ export function Overview() {
               </div>
             </div>
           </Panel>
+          </DemoGate>
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
@@ -112,9 +127,9 @@ export function Overview() {
             <ArchitectureMap />
           </Panel>
           <Panel className="flex flex-col">
-            <PanelHeader title="Security findings" icon={Bug} meta={<Badge tone="attack">{openFindings.length} open</Badge>} actions={<Link href="/reports"><Button variant="ghost" size="xs" iconRight={ArrowRight}>All</Button></Link>} />
+            <PanelHeader title="Security findings" icon={Bug} meta={<Badge tone="attack">{(demo ? openFindings : openFindings.filter((f) => f.source === "recorded")).length} open</Badge>} actions={<Link href="/reports"><Button variant="ghost" size="xs" iconRight={ArrowRight}>All</Button></Link>} />
             <ul className="flex-1 divide-y divide-line">
-              {findings.slice(0, 5).map((f) => (
+              {findings.filter((f) => demo || f.source === "recorded").slice(0, 5).map((f) => (
                 <li key={f.id}>
                   <Link href={f.traceId ? `/traces?trace=${f.traceId}` : "/reports"} className="flex items-start gap-3 px-3.5 py-2.5 hover:bg-surface-2">
                     <SeverityBadge severity={f.severity} className="mt-px w-[74px] justify-start" />
@@ -134,8 +149,8 @@ export function Overview() {
 
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Panel>
-            <PanelHeader title="Recent experiments" icon={FlaskConical} actions={<Link href="/experiments"><Button variant="ghost" size="xs" iconRight={ArrowRight}>History</Button></Link>} />
-            <ul className="divide-y divide-line">
+            <PanelHeader title={demo ? "Recent experiments" : "Recent recorded runs"} icon={FlaskConical} actions={<><SourceBadge source={demo ? "demo" : "recorded"} /><Link href="/experiments"><Button variant="ghost" size="xs" iconRight={ArrowRight}>History</Button></Link></>} />
+            {!demo ? <RecordedRecent /> : <ul className="divide-y divide-line">
               {recent.map((e) => {
                 const fw = frameworkById(e.frameworkId);
                 const sc = scenarioById(e.scenarioId);
@@ -160,9 +175,10 @@ export function Overview() {
                   </li>
                 );
               })}
-            </ul>
+            </ul>}
           </Panel>
 
+          <DemoGate title="Framework comparison" reason="Only LangGraph is integrated as a target; a cross-framework comparison is not measurable yet.">
           <Panel>
             <PanelHeader title="Framework comparison" icon={Swords} meta="attack success D0 → D4" actions={<SourceBadge source="demo" />} info="Each dumbbell connects the attack success rate without defence (D0, red) and with the policy gateway (D4, blue)." />
             <div className="px-3.5 py-3">
@@ -186,6 +202,7 @@ export function Overview() {
               </div>
             </div>
           </Panel>
+          </DemoGate>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr]">
