@@ -83,9 +83,15 @@ class LifecycleAndBatchTests(unittest.TestCase):
         api.TARGETS = {"stub": "http://stub"}
         api.monitor = api.MonitorControl("", "")
         api.component_monitors, api.unobserved_components = {}, {"model": "test: model outside the lab"}
-        cls.mode = {"kind": "ok", "delay": 0.0}
+        cls.mode = {"kind": "ok", "delay": 0.0, "gate": None}
+        cls.stub_started = threading.Event()   # set when a run actually reaches the stub target
 
         async def stub_target(url, task, defence_level):
+            cls.stub_started.set()
+            gate = cls.mode["gate"]
+            if gate is not None:                   # hold the run until the test releases it
+                if not await asyncio.to_thread(gate.wait, 30):
+                    raise RuntimeError("test gate was never released")
             await asyncio.sleep(cls.mode["delay"])
             kind = cls.mode["kind"]
             request = httpx.Request("POST", url)
@@ -128,7 +134,8 @@ class LifecycleAndBatchTests(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
-        self.mode.update(kind="ok", delay=0.0)
+        self.mode.update(kind="ok", delay=0.0, gate=None)
+        self.stub_started.clear()
         self.lab.fail_start = False
         self.lab.calls.clear()
 
@@ -253,15 +260,26 @@ class LifecycleAndBatchTests(unittest.TestCase):
                 self.assertEqual(code, 422, detail)
 
     def test_cancel_stops_at_a_safe_boundary_and_resume_does_not_repeat_valid_runs(self):
-        self.mode.update(delay=0.3)
+        # Deterministic: the first run is held inside the stub target until the cancel is recorded,
+        # so the cancel always arrives while run 1 is in progress (no timing assumption).
+        gate = threading.Event()
+        self.mode.update(gate=gate)
         code, b = post(f"{self.url}/batches", {"target": "stub", "tasks": ["B01"], "levels": ["D0"], "repetitions": 3})
         self.assertEqual(code, 201)
-        time.sleep(0.1)
-        post(f"{self.url}/batches/{b['id']}/cancel")
+        try:
+            self.assertTrue(self.stub_started.wait(30), "the first run never reached the stub target")
+            self.assertEqual(get(f"{self.url}/batches/{b['id']}")["progress"]["running"], 0)
+            self.assertEqual(post(f"{self.url}/batches/{b['id']}/cancel")[0], 200)
+        finally:
+            gate.set()                                               # let run 1 finish
         c = self.wait(b["id"])
         self.assertEqual(c["status"], "cancelled")
         self.assertEqual(c["progress"]["done"], 1)                   # the run in progress finished and was kept
-        self.mode.update(delay=0.0)
+        self.assertIsNone(c["progress"]["running"])
+        kept = (self.raw / c["results_file"]).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(kept), 1)                               # persisted before stopping
+        self.assertEqual(len([x for x in self.lab.calls if x[0] == "start"]), 1)   # no run 2 started
+        self.mode.update(gate=None)
         code, r = post(f"{self.url}/batches/{b['id']}/resume")
         self.assertEqual(code, 200, r)
         done = self.wait(b["id"])
@@ -269,6 +287,40 @@ class LifecycleAndBatchTests(unittest.TestCase):
         recs = (self.raw / done["results_file"]).read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(recs), 3)                               # nothing duplicated
         self.assertEqual(post(f"{self.url}/batches/{b['id']}/resume")[0], 409)
+
+    def test_cancel_before_the_first_run_starts_runs_nothing_and_resume_runs_all(self):
+        # Hold the worker while it prepares the batch (provenance etc.), cancel, then release it:
+        # the cancel is seen before item 1, so no run starts and nothing is recorded.
+        gate, prepared = threading.Event(), api.batches.context
+
+        def held_context(batch):
+            if not gate.wait(30):
+                raise RuntimeError("test gate was never released")
+            return prepared(batch)
+
+        api.batches.context = held_context
+        try:
+            code, b = post(f"{self.url}/batches", {"target": "stub", "tasks": ["B01"], "levels": ["D0"],
+                                                   "repetitions": 2})
+            self.assertEqual(code, 201)
+            self.assertEqual(post(f"{self.url}/batches/{b['id']}/cancel")[0], 200)
+            gate.set()
+            c = self.wait(b["id"])
+        finally:
+            gate.set()
+            api.batches.context = prepared
+        self.assertEqual(c["status"], "cancelled")
+        self.assertEqual(c["progress"]["done"], 0)
+        self.assertIsNone(c["progress"]["running"])
+        self.assertFalse(self.stub_started.is_set(), "no run may reach the target after an early cancel")
+        self.assertEqual([x for x in self.lab.calls if x[0] == "start"], [])
+        out = self.raw / c["results_file"]
+        self.assertTrue(not out.exists() or out.read_text(encoding="utf-8") == "")
+        code, r = post(f"{self.url}/batches/{b['id']}/resume")
+        self.assertEqual(code, 200, r)
+        done = self.wait(b["id"])
+        self.assertEqual(done["progress"], {"total": 2, "done": 2, "valid": 2, "final": 2, "running": None})
+        self.assertEqual(len(out.read_text(encoding="utf-8").splitlines()), 2)
 
     def test_resume_retries_infrastructure_failures_only_and_keeps_every_attempt(self):
         from batches import RETRYABLE
