@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, ExternalLink, PlugZap, Play, Shield } from "lucide-react";
+import { DemoGate } from "@/components/ui/status";
 import { PageBody, PageHeader, Tabs } from "@/components/page";
 import { Badge, Button, DefenceChip, EmptyState, KeyValue, Mono, Panel, PanelHeader, RunStatusBadge, SeverityBadge, SourceBadge } from "@/components/ui/primitives";
 import { JsonView } from "@/components/ui/json";
@@ -127,6 +128,7 @@ export function FrameworkDetail({ id }: { id: string }) {
           </Panel>
         )}
         {tab === "experiments" && (
+          <DemoGate title="Security experiments" reason="Demo experiment list. Recorded LangGraph runs are listed under Experiments and Traces.">
           <Panel>
             <PanelHeader title="Security experiments" meta={`${exps.length} runs`} />
             <ul className="divide-y divide-line">
@@ -140,6 +142,7 @@ export function FrameworkDetail({ id }: { id: string }) {
               ))}
             </ul>
           </Panel>
+          </DemoGate>
         )}
         {tab === "performance" && <Performance id={id} />}
       </PageBody>
@@ -148,6 +151,12 @@ export function FrameworkDetail({ id }: { id: string }) {
 }
 
 function Performance({ id }: { id: string }) {
+  return <DemoGate title="Per-framework performance" reason="Per-framework charts come from demo fixtures. Recorded LangGraph results per defence level are on Benchmarks and Validation.">
+    <DemoPerformance id={id} />
+  </DemoGate>;
+}
+
+function DemoPerformance({ id }: { id: string }) {
   const list = experiments.filter((e) => e.frameworkId === id && e.source === "demo" && e.status === "completed");
   const per = LEVELS.map((l) => agg(list.filter((e) => e.defence === l)));
   const lat = list.slice(0, 24).map((e) => e.result.latencyMs / 1000).reverse();

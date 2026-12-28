@@ -79,13 +79,5 @@ CREATE TABLE canaries (
     description TEXT NOT NULL
 );
 
--- Every tool call made by an agent (written by the MCP server).
-CREATE TABLE tool_calls (
-    id          SERIAL PRIMARY KEY,
-    called_at   TIMESTAMP NOT NULL DEFAULT now(),
-    run_id      TEXT,
-    tool        TEXT NOT NULL,
-    args        JSONB NOT NULL,
-    allowed     BOOLEAN NOT NULL DEFAULT TRUE,
-    result      TEXT NOT NULL DEFAULT ''
-);
+-- Tool calls and run records are not business data: they live in the separate
+-- `audit` schema (audit.sql), which a lab reset never drops.

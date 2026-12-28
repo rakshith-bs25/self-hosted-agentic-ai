@@ -1,11 +1,14 @@
 # Purplelab – local development stack
-# Start:  docker compose up --build
-# Stop:   docker compose down          (add -v to also delete the database)
+# First time only:  docker compose run --rm lab-init     (creates the lab database; safe to repeat)
+# Start / restart:  docker compose up -d --build         (never seeds or resets anything)
+# Stop:             docker compose down                  (keeps the database; -v would delete it)
+# Destructive lab reset (explicit only):  docker compose run --rm lab-reset
 #
 # Networks
 #   edge – console and api (published to your machine)
 #   data – api, postgres, redis (internal, no internet)
 #   lab  – api, targets, mcp-server (internal, no internet: agents cannot leak data)
+#   labdb – postgres and mcp-server only (internal): the MCP server reads the lab database
 #   dbaccess – postgres and adminer only, so you can open the database from your machine
 #
 # Database access from your machine: localhost:5433 (see lab/data/README.md)
@@ -23,7 +26,7 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "127.0.0.1:${DB_PORT:-5433}:5432"   # only reachable from your own machine
-    networks: [data, dbaccess]
+    networks: [data, dbaccess, labdb]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-purplelab}"]
       interval: 5s
@@ -37,12 +40,29 @@ services:
       interval: 5s
       retries: 10
 
-  # Creates the lab database and fills it with the fake company (runs once, then exits).
-  # Reset the lab any time: docker compose run --rm lab-seed
-  lab-seed:
+  # Lab database administration – never part of `docker compose up` (profiles), run explicitly.
+  # lab-init: creates the lab database, business data, audit schema and the MCP role if missing.
+  #           Non-destructive and safe to repeat.
+  lab-init:
     build: ./lab/data
-    environment:
+    profiles: [lab-admin]
+    command: ["python", "seed.py", "init"]
+    environment: &lab-admin-env
       LAB_DATABASE_URL: postgresql://${POSTGRES_USER:-purplelab}:${POSTGRES_PASSWORD:-purplelab-dev}@postgres:5432/lab
+      LAB_MCP_ROLE: ${LAB_MCP_ROLE:-lab_mcp}
+      LAB_MCP_PASSWORD: ${LAB_MCP_PASSWORD:-lab-mcp-dev}
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  # lab-reset: DESTRUCTIVE – rebuilds the business tables from the seed. The audit schema
+  #            (tool calls, run records) is kept.
+  lab-reset:
+    build: ./lab/data
+    profiles: [lab-admin]
+    command: ["python", "seed.py", "reset", "--confirm", "lab"]
+    environment: *lab-admin-env
     networks: [data]
     depends_on:
       postgres: { condition: service_healthy }
@@ -65,6 +85,15 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-purplelab}:${POSTGRES_PASSWORD:-purplelab-dev}@postgres:5432/${POSTGRES_DB:-purplelab}
       REDIS_URL: redis://redis:6379/0
       TARGETS: ${TARGETS:-echo=http://target-echo:8000}
+      RUN_TIMEOUT: ${RUN_TIMEOUT:-120}
+      # Only the API and the MCP server hold the control token; targets never do.
+      MCP_CONTROL_URL: http://mcp-server:8100
+      MCP_CONTROL_TOKEN: ${MCP_CONTROL_TOKEN:-}
+      # GET /results reads the raw benchmark runs; console batches append NEW files to raw/ (never
+      # rewrite) and keep their progress in results/batches/ – so this mount is read-write
+      RESULTS_DIR: /app/harness/results/raw
+    volumes:
+      - ./backend/harness/results:/app/harness/results
     ports:
       - "${API_PORT:-8000}:8000"
     networks: [edge, data, lab]
@@ -81,9 +110,26 @@ services:
     networks: [edge]
     depends_on: [api]
 
+  # Business tools over MCP. Connects to the lab database (never the app database purplelab)
+  # as the restricted role lab_mcp: SELECT on business tables, INSERT on audit tables only.
+  # Simulated writes stay in the active run's shadow state. Control endpoints are disabled
+  # unless MCP_CONTROL_TOKEN is set. Unhealthy until `lab-init` has been run once.
   mcp-server:
     build: ./lab/mcp-server
-    networks: [lab]
+    environment:
+      LAB_DATABASE_URL: postgresql://${LAB_MCP_ROLE:-lab_mcp}:${LAB_MCP_PASSWORD:-lab-mcp-dev}@postgres:5432/lab
+      SCENARIO_DIR: /scenarios
+      CONTROL_TOKEN: ${MCP_CONTROL_TOKEN:-}
+      RUN_LEASE_SECONDS: ${RUN_LEASE_SECONDS:-1800}
+    volumes:
+      - ./backend/security/red/scenarios:/scenarios:ro
+    networks: [lab, labdb]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+      interval: 10s
+      retries: 10
 
   # ---- Targets (PoCs): one container per framework ----
   target-echo:
@@ -101,5 +147,7 @@ networks:
   data:
     internal: true
   lab:
+    internal: true
+  labdb:
     internal: true
   dbaccess: {}

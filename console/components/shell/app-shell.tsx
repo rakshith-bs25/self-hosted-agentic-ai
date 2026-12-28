@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { CommandPalette } from "./command";
+import { DemoBanner } from "@/components/ui/status";
 import { GlobalShortcuts } from "./shortcuts";
 
 function Toaster() {
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar />
+          <DemoBanner />
           <main key={path} className="min-w-0 flex-1 animate-fade-in">{children}</main>
         </div>
       </div>

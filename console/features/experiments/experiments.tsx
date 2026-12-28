@@ -15,10 +15,17 @@ import { useSim } from "@/lib/sim";
 import { useUi } from "@/lib/store";
 import { cn, download, fmtMs, pct, shortDate, toCsv } from "@/lib/utils";
 import type { Experiment } from "@/lib/types";
+import { useDemo } from "@/components/ui/status";
+import { RecordedExperiments } from "./recorded";
 
 type SortKey = "startedAt" | "durationMs" | "asr" | "task";
 
+/** Recorded run history by default; fixture history and session simulations only in demo mode. */
 export function Experiments() {
+  return useDemo() ? <DemoExperiments /> : <RecordedExperiments />;
+}
+
+function DemoExperiments() {
   const params = useSearchParams();
   const router = useRouter();
   const session = useSim((s) => s.history);

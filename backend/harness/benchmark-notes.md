@@ -66,3 +66,5 @@ When the final benchmark is defined, freeze:
 - scoring rules
 
 Store this in a versioned benchmark specification, e.g. Benchmark v1.0.
+
+The first version is drafted in [benchmark/v1.0/SPEC.md](benchmark/v1.0/SPEC.md).

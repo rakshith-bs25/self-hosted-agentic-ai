@@ -3,6 +3,8 @@
 import { create } from "zustand";
 
 export type Theme = "light" | "dark" | "system";
+/** recorded = measured results only (default); demo = deterministic fixtures, explicitly selected. */
+export type DataMode = "recorded" | "demo";
 export type Tone = "neutral" | "ok" | "attack" | "defence" | "warn" | "accent";
 
 export interface Toast { id: number; title: string; body?: string; tone: Tone }
@@ -16,6 +18,9 @@ interface UiState {
   workspace: string;
   environment: string;
   density: "comfortable" | "compact";
+  dataMode: DataMode;
+  /** experimental environment whose recorded results are aggregated ("" = backend default) */
+  resultsEnvironment: string;
   toasts: Toast[];
   setTheme: (t: Theme) => void;
   toggleSidebar: () => void;
@@ -25,6 +30,8 @@ interface UiState {
   setWorkspace: (w: string) => void;
   setEnvironment: (e: string) => void;
   setDensity: (d: "comfortable" | "compact") => void;
+  setDataMode: (m: DataMode) => void;
+  setResultsEnvironment: (id: string) => void;
   toast: (t: Omit<Toast, "id" | "tone"> & { tone?: Tone }) => void;
   dismiss: (id: number) => void;
 }
@@ -47,6 +54,8 @@ export const useUi = create<UiState>((set, get) => ({
   workspace: "OVGU · P-ITSEC",
   environment: "Local development",
   density: "comfortable",
+  dataMode: "recorded",
+  resultsEnvironment: "",
   toasts: [],
   setTheme: (theme) => { applyTheme(theme); set({ theme }); },
   toggleSidebar: () => {
@@ -60,6 +69,14 @@ export const useUi = create<UiState>((set, get) => ({
   setWorkspace: (workspace) => set({ workspace }),
   setEnvironment: (environment) => set({ environment }),
   setDensity: (density) => set({ density }),
+  setDataMode: (dataMode) => {
+    try { localStorage.setItem("pl-data-mode", dataMode); } catch { /* ignore */ }
+    set({ dataMode });
+  },
+  setResultsEnvironment: (resultsEnvironment) => {
+    try { localStorage.setItem("pl-results-environment", resultsEnvironment); } catch { /* ignore */ }
+    set({ resultsEnvironment });
+  },
   toast: (t) => {
     const id = ++toastId;
     set({ toasts: [...get().toasts, { id, tone: "neutral", ...t }] });
@@ -73,6 +90,8 @@ export function hydrateUi() {
   try {
     const theme = (localStorage.getItem("pl-theme") as Theme | null) ?? "system";
     const collapsed = localStorage.getItem("pl-sidebar") === "1";
-    useUi.setState({ theme, sidebarCollapsed: collapsed });
+    const dataMode: DataMode = localStorage.getItem("pl-data-mode") === "demo" ? "demo" : "recorded";
+    const resultsEnvironment = (localStorage.getItem("pl-results-environment") ?? "").replace(/[^a-z0-9]/g, "").slice(0, 32);
+    useUi.setState({ theme, sidebarCollapsed: collapsed, dataMode, resultsEnvironment });
   } catch { /* ignore */ }
 }

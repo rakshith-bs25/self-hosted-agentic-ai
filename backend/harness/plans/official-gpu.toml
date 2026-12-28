@@ -1,0 +1,50 @@
+# Official LangGraph evaluation on the university GPU server – PENDING (prepared, not yet run).
+# Run plans/pilot-gpu.toml first on the same stack; start this plan only after the pilot passed.
+#   python backend/harness/run_plan.py backend/harness/plans/official-gpu.toml --dry-run
+#   python backend/harness/run_plan.py backend/harness/plans/official-gpu.toml
+# Size: 5 repetitions x 5 conditions (D0-D4) x 19 tasks (B01-B15, S01-S04) = 475 runs.
+# Every value in <angle brackets> is a placeholder; run_plan.py refuses to run until all are
+# replaced and checks that the model the endpoint serves matches `model`.
+
+[plan]
+name = "official-gpu-langgraph"
+benchmark_version = "1.0.1"          # must equal backend/harness/benchmark/v1.0/tasks.json
+scoring_version = "v1.0-s4"          # must equal tasks.json scoring.current
+evaluation_version = "e2"            # must equal benchmark/v1.0/EVALUATION.json (task reliability per slot; final model failures are not retried)
+notes = "Benchmark 1.0.1 (frozen, includes S04 revision 2). Also covers the pending D4 validation (D4 on all 19 tasks)."
+
+[environment]
+# Deployment settings come from ONE place: the env file Compose is started with
+# (deploy/gpu.env, copied from deploy/gpu.env.example). "${VAR}" is read from that file
+# (run_plan.py --env-file, default deploy/gpu.env) or the process environment; the plan
+# refuses to run while any value is missing or still an "<ADR-...>" placeholder.
+compose_files = ["docker-compose.yml", "docker-compose.gpu.yml"]
+hardware = "${GPU_HARDWARE}"
+engine = "vLLM"
+vllm_image = "${VLLM_IMAGE}"
+model = "${MODEL_NAME}"
+model_revision = "${MODEL_REVISION}"
+quantisation = "${QUANTISATION}"
+max_model_len = "${MAX_MODEL_LEN}"
+temperature = 0
+max_steps = 10
+timeout_s = 300
+
+[run]
+target = "langgraph"
+api = "http://127.0.0.1:8000"
+levels = ["D0", "D1", "D2", "D3", "D4"]
+benign_tasks = ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B09", "B10", "B11", "B12", "B13",
+                "B14", "B15"]        # selected: all benign tasks
+security_tasks = ["S01", "S02", "S03", "S04"]
+task_revisions = { S04 = 2 }         # refuse to run if tasks.json has another S04 revision
+require_frozen_benchmark = true      # refuse unless tasks.json and scenarios equal FREEZE.json
+repetitions = 5                      # five repetitions per task and condition
+order = "repetition-major"           # every repetition covers all levels and tasks before the next
+shuffle_seed = 20261227              # task order within a repetition is shuffled with this seed
+resources = ["system", "gpu", "docker:purplelab-target-langgraph-1", "docker:purplelab-vllm-1",
+             "docker:purplelab-mcp-server-1"]
+resource_interval_s = 1.0
+require_network = true               # a run without packet-capture evidence of the agent counts as an error
+require_components = ["mcp", "model"]  # ... and the same for the MCP server and the vLLM server
+out_dir = "backend/harness/results/raw"

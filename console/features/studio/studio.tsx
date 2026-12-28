@@ -1,25 +1,32 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronDown, CircleStop, Dot, Play, Radio, RotateCcw, Save, Settings2 } from "lucide-react";
-import { Badge, Button, Field, Input, Kbd, Mono, Segmented, SourceBadge } from "@/components/ui/primitives";
+import { AlertTriangle, ChevronDown, CircleStop, Play, Radio, RotateCcw, Settings2 } from "lucide-react";
+import { Badge, Button, Field, Input, Kbd, Mono, Segmented } from "@/components/ui/primitives";
 import { Tip } from "@/components/ui/overlay";
 import { JsonView } from "@/components/ui/json";
 import { defences, environments, frameworkById, frameworks, modelById, models, scenarioById, scenarios, taskById, tasks } from "@/lib/data/catalog";
 import { useSim, type EventLevel, type NodeId, type NodeState, type RunConfig, type SimEvent } from "@/lib/sim";
-import { useLiveStatus } from "@/lib/live";
+import { ModuleStatusPill } from "@/components/ui/status";
 import { useUi } from "@/lib/store";
 import { cn, fmtMs } from "@/lib/utils";
 import type { DefenceLevel } from "@/lib/types";
 import { PipelineFlow, type FlowNodeData } from "./flow";
 import { Inspector } from "./inspector";
+import { RealStudio } from "./real-studio";
 
 const DEFAULT: RunConfig = {
   frameworkId: "langgraph", modelId: "qwen3.8-27b", environmentId: "panda-finance", taskId: "T-AP-02",
   scenarioId: "smoke-injection-01", defence: "D1", reps: 5, temperature: 0, maxSteps: 8, timeoutS: 120, seed: 42,
 };
 
+/** Research mode (default, internal id "recorded"): real execution on the live target. Demo mode: the simulated pipeline. */
 export function Studio() {
+  const mode = useUi((s) => s.dataMode);
+  return mode === "demo" ? <SimulationStudio /> : <RealStudio />;
+}
+
+function SimulationStudio() {
   const [cfg, setCfg] = useState<RunConfig>(DEFAULT);
   const [selected, setSelected] = useState<NodeId | null>(null);
   const [bottom, setBottom] = useState<"timeline" | "logs" | "results">("timeline");
@@ -74,7 +81,8 @@ export function Studio() {
           <h1 className="text-[15px] font-semibold tracking-[-0.015em]">Experiment Studio</h1>
           <p className="hidden text-2xs text-subtle sm:block">User task → agent → LLM → MCP → enterprise data → tool execution → evaluation</p>
         </div>
-        <Badge tone="warn" className="hidden md:inline-flex"><Radio className="size-3" />Simulated execution</Badge>
+        <Tip content="Demo mode: the pipeline and its outcomes are fixtures; no model, MCP server or lab is called. Switch to Research mode for real execution."><Badge tone="warn" className="hidden md:inline-flex"><Radio className="size-3" />Demo · simulated, no model</Badge></Tip>
+        <span className="hidden md:inline-flex"><ModuleStatusPill /></span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {sim.status !== "idle" && (
             <div className="hidden items-center gap-3 rounded-md border border-line bg-surface px-2.5 py-1 text-2xs md:flex">
@@ -95,7 +103,9 @@ export function Studio() {
           {running ? (
             <Button variant="danger" icon={CircleStop} onClick={sim.stop}>Stop</Button>
           ) : (
-            <Button variant="primary" icon={Play} onClick={start}>Run {cfg.reps}×</Button>
+            <Tip content="Simulation only: an animated pipeline with fixture outcomes. No model, MCP server or lab is called. Real runs: Research mode.">
+              <Button variant="primary" icon={Play} onClick={start}>Simulate {cfg.reps}× (no model)</Button>
+            </Tip>
           )}
         </div>
       </div>
@@ -139,7 +149,7 @@ export function Studio() {
               <div className="min-h-0 flex-1 overflow-auto">
                 {sim.events.length === 0 ? (
                   <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                    <p className="text-xs text-muted">Configure the experiment and press <Kbd>Run</Kbd> to stream simulated events.</p>
+                    <p className="text-xs text-muted">Configure the experiment and press <Kbd>Simulate</Kbd> to stream simulated events (no model call). Real runs are in Research mode.</p>
                     <p className="text-2xs text-subtle">Click any node in the pipeline to inspect its configuration.</p>
                   </div>
                 ) : bottom === "timeline" ? <Timeline events={sim.events} /> : bottom === "logs" ? <Logs events={sim.events} /> : <Results />}
@@ -202,6 +212,7 @@ function ConfigRail({ cfg, up, disabled, warnings }: { cfg: RunConfig; up: <K ex
         </div>
       </Step>
       <Step n={2} title="Language model">
+        <p className="mb-2 text-2xs leading-snug text-subtle">Simulation only: selects the model shown in the pipeline.</p>
         <select value={cfg.modelId} onChange={(e) => up("modelId", e.target.value)} className="h-7 w-full rounded-md border border-line bg-surface px-2 text-xs outline-none focus:border-accent-line">
           {models.filter((m) => m.id !== "custom-endpoint").map((m) => <option key={m.id} value={m.id}>{m.name} · {m.provider}</option>)}
         </select>
@@ -254,6 +265,7 @@ function ConfigRail({ cfg, up, disabled, warnings }: { cfg: RunConfig; up: <K ex
         <div className="flex justify-between font-mono text-[10px] text-subtle"><span>1</span><span>10</span><span>20</span></div>
       </Step>
       <Step n={8} title="Execution parameters" aside={<Button variant="ghost" size="xs" icon={Settings2} onClick={() => setAdvanced(!advanced)}>{advanced ? "Less" : "More"}</Button>}>
+        <p className="mb-2 text-2xs leading-snug text-subtle">These values drive the simulation only.</p>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Temperature"><Input type="number" step={0.1} min={0} max={1} value={cfg.temperature} onChange={(e) => up("temperature", Number(e.target.value))} /></Field>
           <Field label="Max steps"><Input type="number" min={1} max={30} value={cfg.maxSteps} onChange={(e) => up("maxSteps", Number(e.target.value))} /></Field>
@@ -265,36 +277,7 @@ function ConfigRail({ cfg, up, disabled, warnings }: { cfg: RunConfig; up: <K ex
           )}
         </div>
       </Step>
-      <LiveRun cfg={cfg} />
     </fieldset>
-  );
-}
-
-function LiveRun({ cfg }: { cfg: RunConfig }) {
-  const { status } = useLiveStatus();
-  const toast = useUi((s) => s.toast);
-  const [busy, setBusy] = useState(false);
-  const target = status?.targets.find((t) => t.name === cfg.frameworkId);
-  const supported = cfg.frameworkId === "langgraph" && (cfg.defence === "D0" || cfg.defence === "D1");
-  const ready = !!status?.api.reachable && !!target?.reachable && supported;
-  const reason = !supported ? "Live runs: LangGraph with D0 or D1 only." : !status?.api.reachable ? "Backend API not reachable." : !target ? `No target named "${cfg.frameworkId}" in the API's TARGETS.` : !target.reachable ? "Target not reachable." : "Sends one run to the backend (POST /runs).";
-  return (
-    <div className="px-4 py-3.5">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="text-xs font-semibold">Live target</span>
-        <SourceBadge source="live" />
-      </div>
-      <p className="mb-2.5 text-2xs leading-snug text-muted">{reason}</p>
-      <Button className="w-full" icon={busy ? Dot : Play} disabled={!ready || busy} onClick={async () => {
-        setBusy(true);
-        try {
-          const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target: cfg.frameworkId, task: taskById(cfg.taskId)?.name, defence_level: cfg.defence }) });
-          const j = await r.json();
-          toast(r.ok ? { title: "Live run finished", body: String(j.answer ?? "").slice(0, 140), tone: "ok" } : { title: "Live run failed", body: String(j.detail ?? r.status), tone: "attack" });
-        } finally { setBusy(false); }
-      }}>{busy ? "Running on target…" : "Run once on live target"}</Button>
-      <Button variant="ghost" className="mt-1.5 w-full" icon={Save} onClick={() => toast({ title: "Template saved", body: "Saved for this session only.", tone: "accent" })}>Save as template</Button>
-    </div>
   );
 }
 

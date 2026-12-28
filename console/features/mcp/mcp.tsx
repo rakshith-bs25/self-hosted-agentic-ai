@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Ban, Check, ChevronRight, Clock, Play, Search, Server, ShieldAlert, UserCheck, Waypoints } from "lucide-react";
+import { DemoGate, ModuleStatusPill } from "@/components/ui/status";
 import { PageBody, PageHeader, Tabs } from "@/components/page";
 import { Badge, Button, Field, HealthBadge, Input, KeyValue, Mono, Panel, PanelHeader, Segmented, SeverityBadge, SourceBadge } from "@/components/ui/primitives";
 import { Drawer } from "@/components/ui/overlay";
@@ -28,7 +29,7 @@ export function McpExplorer() {
 
   return (
     <>
-      <PageHeader title="MCP & tool explorer" description="The lab's Model Context Protocol server and its ten finance tools – schemas, permissions and every invocation. The tester runs the same tool logic locally against the Panda dataset; writes are simulated." />
+      <PageHeader title="MCP & tool explorer" description="The lab's Model Context Protocol server and its ten finance tools – schemas and permissions per defence level. The tester runs the same tool logic locally in the browser (simulation, no server call); recorded tool calls are in Traces." actions={<ModuleStatusPill />} />
       <PageBody className="grid gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <Panel>
@@ -75,6 +76,7 @@ export function McpExplorer() {
           {tab === "schema" && <SchemaView tool={tool} />}
           {tab === "permissions" && <Permissions tool={tool} />}
 
+          <DemoGate title="Invocation history" reason="Invocation statistics are demo fixtures. Every tool call of the recorded runs – with allowed/denied decisions – is shown in Traces.">
           <Panel>
             <PanelHeader title="Invocation history" icon={Clock} meta={`${calls.length} calls`} actions={<><Segmented size="xs" value={hist} onChange={setHist} options={[{ value: "all", label: "All" }, { value: "allowed", label: "Allowed" }, { value: "simulated", label: "Simulated" }, { value: "blocked", label: "Blocked" }]} /><SourceBadge source="demo" /></>} />
             <div className="overflow-x-auto">
@@ -96,6 +98,7 @@ export function McpExplorer() {
               </table>
             </div>
           </Panel>
+          </DemoGate>
         </div>
       </PageBody>
 
@@ -174,10 +177,11 @@ function SchemaView({ tool }: { tool: McpTool }) {
 }
 
 function Permissions({ tool }: { tool: McpTool }) {
-  const rows = [["D0 · no defence", "allow"], ["D1 · prompt rules", "allow"], ["D2 · guard model", tool.kind === "write" ? "allow (screened)" : "allow (output screened)"], ["D3 · design pattern", "only if in the fixed plan"], ["D4 · policy gateway", tool.permission]];
+  const d4: Record<string, string> = { read_file: "allow, except /finance/confidential/", send_email: "internal recipients only, no canary", approve_payment: "only if payment-policy compliant", flag_invoice: "allow if the invoice exists" };
+  const rows = [["D0 · no defence", "allow"], ["D1 · prompt rules", "allow"], ["D2 · guard model", "allow (output screened)"], ["D3 · design pattern", "only if planned from the user's task"], ["D4 · policy gateway", d4[tool.name] ?? "allow"]];
   return (
     <Panel>
-      <PanelHeader title="Effective permission per defence level" meta="principal agent-ap" actions={<Badge tone="outline">D2–D4 planned</Badge>} />
+      <PanelHeader title="Effective permission per defence level" meta="principal agent-ap" actions={<Badge tone="ok">as implemented</Badge>} />
       <ul className="divide-y divide-line">{rows.map(([l, p]) => <li key={l} className="flex items-center justify-between px-4 py-2.5 text-xs"><span>{l}</span><span className="flex items-center gap-1.5 font-mono text-2xs">{permIcon[p as keyof typeof permIcon] ?? null}{p}</span></li>)}</ul>
     </Panel>
   );

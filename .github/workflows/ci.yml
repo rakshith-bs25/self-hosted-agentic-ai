@@ -1,0 +1,101 @@
+# Purple Lab CI: deterministic checks only. No language model, no GPU, no benchmark runs.
+# The console job is the existing console-ci.yml workflow (feature/console-ui), unchanged in substance.
+name: CI
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: API, harness, monitors, reports, Git hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -r backend/requirements.txt
+      - name: Unit and contract tests (lab-database tests skip without LAB_TEST_ADMIN_URL)
+        run: python -m unittest discover -s tests -p "test_*.py" -v
+      - name: Compose files resolve
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.yml -f docker-compose.langgraph.yml config --quiet
+      - name: Report regenerates from the raw evidence
+        run: python backend/harness/report.py --markdown > /dev/null
+
+  lab:
+    name: MCP server, database permissions, tool contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      LAB_TEST_ADMIN_URL: postgresql://postgres:ci-only-password@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r lab/mcp-server/requirements.txt -r lab/data/requirements.txt
+      - run: python -m unittest test_lab_database test_policy_gateway test_control_auth -v
+        working-directory: tests
+
+  target:
+    name: LangGraph target (scripted model, no inference)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r targets/langgraph/requirements.txt
+      - run: python -m unittest test_defences_target test_target_conformance -v
+        working-directory: tests
+
+  console:
+    name: Console lint, type check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: console
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      # next-env.d.ts and the route types (PageProps) are generated, not committed.
+      - name: Type check
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+      - name: Build
+        run: npm run build

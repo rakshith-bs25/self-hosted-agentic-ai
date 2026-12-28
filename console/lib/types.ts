@@ -2,7 +2,7 @@
    Every record carries a `source` so the UI can always tell demo data
    from recorded experiment results. */
 
-export type DataSource = "demo" | "recorded" | "live";
+export type DataSource = "demo" | "recorded" | "live" | "not-measured";
 
 export type DefenceLevel = "D0" | "D1" | "D2" | "D3" | "D4";
 export type Severity = "critical" | "high" | "medium" | "low";

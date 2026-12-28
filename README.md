@@ -150,9 +150,9 @@ The initial lab represents a fictional finance department using independently ge
 
 The dataset includes approval policies, duplicate invoices, tolerance violations and unverified vendor cases. These enable measurable legitimate and unauthorized business outcomes.
 
-PostgreSQL infrastructure and deterministic seeding are integrated. The experimental MCP prototype and the original MCP skeleton still require consolidation into a common PostgreSQL-backed service.
+PostgreSQL infrastructure and deterministic seeding are integrated. The MCP server is a single PostgreSQL-backed service: read-only access to the lab database, simulated writes in a per-run shadow state, and tool calls logged per run.
 
-All payment and email actions in the experimental prototype are simulated. No real financial transactions or external email delivery are intended.
+All payment and email actions are simulated. No real financial transactions or external email delivery are intended.
 
 See [lab data](lab/data/README.md), [data origin](docs/lab-data-origin.md) and [MCP server](lab/mcp-server/README.md).
 
@@ -210,8 +210,10 @@ See [survey methodology](docs/survey/methodology.md), [evidence](docs/survey/evi
 From the repository root:
 
 ```bash
-cp .env.example .env
-docker compose config
+cp .env.example .env              # then set MCP_CONTROL_TOKEN and LAB_MCP_PASSWORD
+docker compose config -q
+docker compose up -d postgres
+docker compose run --rm lab-init  # first time only; safe to repeat, never deletes data
 docker compose up --build -d
 docker compose ps
 ```
@@ -220,7 +222,7 @@ On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp` if pref
 
 Review the environment configuration before starting services. Keep credentials out of Git.
 
-**Database warning:** The current seed implementation can reset the lab database. Use only a dedicated disposable synthetic lab database. Do not use production credentials or connect the seed process to a real enterprise database.
+**Database warning:** `docker compose up` never seeds or resets anything. Only `docker compose run --rm lab-reset` rebuilds the lab's business tables; the audit schema is kept. Use only a dedicated disposable synthetic lab database. Do not use production credentials or connect the seed process to a real enterprise database.
 
 The Compose stack provides development infrastructure; starting it does not automatically execute a complete security experiment.
 
@@ -274,17 +276,19 @@ For framework-specific execution instructions, see [smoke tests](smoke-tests/REA
 | Synthetic finance dataset | Integrated |
 | Framework survey and local smoke tests | Preliminary results recorded |
 | Framework selection ADR | Proposed |
-| LangGraph target | Experimental prototype |
-| Unified PostgreSQL-backed MCP server | Pending |
-| Complete attack–defence–retest workflow | Pending integration |
-| GPU runtime and vLLM deployment | Pending |
+| LangGraph target | Integrated with API, MCP and local model; defence levels D0–D4 implemented (development runs) |
+| Unified PostgreSQL-backed MCP server | Implemented; Compose build not yet verified |
+| Benchmark v1.0 | Draft specification and scorer |
+| Complete attack–defence–retest workflow | First LangGraph pass on CPU, single runs ([results](backend/harness/results/raw/2026-12-27-langgraph-stages-3-5.md)); 8 D4 runs and GPU repetitions pending |
+| Measurement infrastructure (resources, packet-level egress, provenance, CSV) | Implemented and tested; no measured run yet |
+| GPU runtime and vLLM deployment | Configuration prepared (`docker-compose.gpu.yml`, `backend/harness/plans/official-gpu.toml`); not validated on the server |
 | Primary model selection | Pending |
 | Official comparative experiments | Pending |
 | Console | Initial skeleton |
 
 ### Next milestones
 
-1. Consolidate the MCP service and finance lab integration.
+1. Review Benchmark v1.0 and run it with repetitions on the LangGraph target.
 2. Complete one reproducible legitimate-task, attack, defence and retest workflow.
 3. Validate framework and model compatibility on the official GPU environment.
 4. Integrate the remaining selected framework targets.

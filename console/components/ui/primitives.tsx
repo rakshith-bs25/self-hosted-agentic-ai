@@ -121,6 +121,7 @@ export function SourceBadge({ source, className }: { source: DataSource; classNa
     demo: { label: "Demo data", tip: "Demonstration fixtures – not experiment results.", cls: "border-dashed border-line-strong text-subtle" },
     recorded: { label: "Recorded", tip: "Recorded from runs in the repository (development model, single runs).", cls: "border-ok/30 text-ok-text" },
     live: { label: "Live", tip: "Fetched from the running backend.", cls: "border-accent-line text-accent-text" },
+    "not-measured": { label: "Not measured", tip: "No recorded run carries this measurement yet. Shown empty, never as zero.", cls: "border-dashed border-line text-subtle" },
   }[source];
   return (
     <Tip content={meta.tip}>
@@ -148,7 +149,7 @@ export function Panel({ className, children, ...rest }: HTMLAttributes<HTMLDivEl
 
 export function PanelHeader({ title, meta, actions, icon: Icon, className, info }: { title: ReactNode; meta?: ReactNode; actions?: ReactNode; icon?: LucideIcon; className?: string; info?: string }) {
   return (
-    <header className={cn("flex min-h-10 items-center gap-2 border-b border-line px-3.5 py-2", className)}>
+    <header className={cn("flex min-h-10 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line px-3.5 py-2", className)}>
       {Icon && <Icon className="size-3.5 text-subtle" strokeWidth={1.8} />}
       <h3 className="text-[12.5px] font-medium tracking-[-0.005em]">{title}</h3>
       {info && <Tip content={info}><Info className="size-3 cursor-help text-subtle" /></Tip>}

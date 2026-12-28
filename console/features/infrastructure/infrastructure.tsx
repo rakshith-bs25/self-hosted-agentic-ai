@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Background, BackgroundVariant, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
 import { Activity, Boxes, Cpu, Database, HardDrive, Layers, Monitor, RefreshCw, Server, Waypoints, type LucideIcon } from "lucide-react";
+import { DemoGate, ModuleStatusPill, useDemo } from "@/components/ui/status";
 import { PageBody, PageHeader } from "@/components/page";
 import { Badge, Button, HealthBadge, KeyValue, Meter, Mono, Panel, PanelHeader, Segmented, SourceBadge, StatusDot } from "@/components/ui/primitives";
 import { Sparkline } from "@/components/charts";
@@ -47,6 +48,7 @@ const LOGS = [
 
 export function Infrastructure() {
   const { status, loading, refresh } = useLiveStatus();
+  const demo = useDemo();
   const [sel, setSel] = useState("api");
   const [logLevel, setLogLevel] = useState<"all" | "warn" | "error">("all");
   const [tick, setTick] = useState(0);
@@ -67,7 +69,7 @@ export function Infrastructure() {
   return (
     <>
       <PageHeader title="Infrastructure & system health" description="Services from docker-compose.yml and how they depend on each other. The API and its targets are checked live through the console's /api/status proxy; everything else is static until it exposes a health endpoint."
-        actions={<Button icon={RefreshCw} onClick={() => refresh()} disabled={loading}>{loading ? "Checking…" : "Refresh"}</Button>} />
+        actions={<><ModuleStatusPill /><Button icon={RefreshCw} onClick={() => refresh()} disabled={loading}>{loading ? "Checking…" : "Refresh"}</Button></>} />
       <PageBody className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-5">
           {[
@@ -110,7 +112,7 @@ export function Infrastructure() {
                   <ul className="mt-1.5 flex flex-col gap-0.5">{status.targets.map((t) => <li key={t.name} className="flex items-center gap-1.5"><StatusDot health={t.reachable ? "healthy" : "down"} />{t.name} <Mono className="text-subtle">{t.url}</Mono></li>)}</ul>
                 </div>
               )}
-              {["api", "postgres", "mcp", "target-langgraph"].includes(svc.id) && (
+              {demo && ["api", "postgres", "mcp", "target-langgraph"].includes(svc.id) && (
                 <div className="flex flex-col gap-3 border-t border-line pt-3">
                   <div className="flex items-center justify-between text-2xs"><span className="text-subtle">Resource utilisation</span><SourceBadge source="demo" /></div>
                   {[["CPU", 0.23], ["Memory", 0.41]].map(([l, v]) => <div key={l as string}><div className="mb-1 flex justify-between text-2xs"><span className="text-muted">{l as string}</span><span className="num font-mono">{Math.round((v as number) * 100)}%</span></div><Meter value={v as number} tone={(v as number) > 0.8 ? "attack" : "accent"} /></div>)}
@@ -130,6 +132,7 @@ export function Infrastructure() {
               ))}
             </ul>
           </Panel>
+          <DemoGate title="Service logs" reason="Log streaming from the containers is not connected. Use docker compose logs; per-run evidence is in Traces.">
           <Panel className="flex flex-col">
             <PanelHeader title="Service logs" meta="tail" actions={<><Segmented size="xs" value={logLevel} onChange={setLogLevel} options={[{ value: "all", label: "All" }, { value: "warn", label: "Warn+" }, { value: "error", label: "Error" }]} /><SourceBadge source="demo" /></>} />
             <div className="max-h-[260px] overflow-y-auto bg-surface-2 p-3 font-mono text-[11px] leading-[1.7]">
@@ -138,6 +141,7 @@ export function Infrastructure() {
               ))}
             </div>
           </Panel>
+          </DemoGate>
         </div>
       </PageBody>
     </>

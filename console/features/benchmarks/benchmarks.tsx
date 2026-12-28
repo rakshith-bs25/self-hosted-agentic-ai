@@ -8,10 +8,28 @@ import { defences, frameworks, models } from "@/lib/data/catalog";
 import { experiments } from "@/lib/data/experiments";
 import { LEVELS, agg } from "@/lib/data/derive";
 import { cn, fmtMs, fmtNum, pct } from "@/lib/utils";
+import { ModuleStatusPill, NotRecorded, useDemo } from "@/components/ui/status";
 
 const COST_PER_MTOK = 0.18; // EUR, electricity-based estimate for the local GPU (demo assumption)
 
+/** Recorded mode: only measured LangGraph results (panels below); cross-system charts need demo mode. */
 export function Benchmarks() {
+  return useDemo() ? <DemoBenchmarks /> : <RecordedBenchmarksHeader />;
+}
+
+function RecordedBenchmarksHeader() {
+  return (
+    <>
+      <PageHeader title="Benchmarks & analytics" description="Measured Benchmark v1.0 results of the integrated LangGraph target per defence level. Comparisons use identical tasks and all valid repetitions within one experimental environment; missing measurements are shown as not measured, never as zero."
+        actions={<ModuleStatusPill />} />
+      <PageBody className="flex flex-col gap-4 pb-0">
+        <NotRecorded title="Framework and model comparison" reason="Only LangGraph is integrated as a target, and no model screening has run yet (ADR-002). Cross-framework and cross-model charts become measurable once further targets and GPU runs exist." />
+      </PageBody>
+    </>
+  );
+}
+
+function DemoBenchmarks() {
   const [defence, setDefence] = useState("all");
   const [model, setModel] = useState("all");
   const [metric, setMetric] = useState<"asr" | "utility">("asr");

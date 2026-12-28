@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Download, FileCode2, FileJson, FileText, GitBranch, Printer, Search } from "lucide-react";
+import { DemoGate, ModuleStatusPill, useDemo } from "@/components/ui/status";
+import { GeneratedReport } from "./generated";
 import { PageBody, PageHeader } from "@/components/page";
 import { Badge, Button, DefenceChip, Input, Mono, Panel, PanelHeader, Segmented, SeverityBadge, SourceBadge } from "@/components/ui/primitives";
 import { Menu } from "@/components/ui/overlay";
@@ -18,8 +20,10 @@ export function Reports() {
   const [sev, setSev] = useState<"all" | "critical" | "high" | "medium" | "low">("all");
   const [sel, setSel] = useState(findings[0].id);
   const toast = useUi((s) => s.toast);
-  const list = findings.filter((f) => (sev === "all" || f.severity === sev) && (!q || `${f.title} ${f.summary} ${f.id}`.toLowerCase().includes(q.toLowerCase())));
-  const f = findings.find((x) => x.id === sel) ?? findings[0];
+  const demo = useDemo();
+  const pool = demo ? findings : findings.filter((x) => x.source === "recorded");
+  const list = pool.filter((f) => (sev === "all" || f.severity === sev) && (!q || `${f.title} ${f.summary} ${f.id}`.toLowerCase().includes(q.toLowerCase())));
+  const f = pool.find((x) => x.id === sel) ?? pool[0];
   const exp = f.experimentId ? experimentById(f.experimentId) : undefined;
 
   const exportJson = () => {
@@ -29,21 +33,22 @@ export function Reports() {
 
   return (
     <>
-      <PageHeader title="Reports & evidence" description="Findings with their evidence, linked to experiments and traces – and a report preview for the team and supervisors."
+      <PageHeader title="Reports & evidence" description="The research report and run table generated from the recorded evidence, plus findings linked to experiments and traces. Demo content appears only in demo mode."
         actions={
-          <Menu trigger={<Button variant="primary" icon={Download}>Export</Button>} items={[
+          <><ModuleStatusPill /><Menu trigger={<Button variant="primary" icon={Download}>Export</Button>} items={[
             { label: "Evidence bundle (JSON)", icon: <FileJson className="size-3.5" />, onSelect: exportJson },
-            { label: "Report (Markdown)", icon: <FileCode2 className="size-3.5" />, onSelect: () => toast({ title: "Markdown export is a placeholder", tone: "neutral" }) },
-            { label: "Report (PDF)", icon: <FileText className="size-3.5" />, onSelect: () => toast({ title: "PDF export is a placeholder", body: "Use Print → Save as PDF for now.", tone: "neutral" }) },
+            { label: "Research report (Markdown, recorded evidence)", icon: <FileCode2 className="size-3.5" />, onSelect: () => window.open("/api/backend/results.md", "_blank") },
+            { label: "Run table (CSV, recorded evidence)", icon: <FileJson className="size-3.5" />, onSelect: () => window.open("/api/backend/results.csv", "_blank") },
+            { label: "Report (PDF) – not supported yet", icon: <FileText className="size-3.5" />, disabled: true, onSelect: () => undefined },
             { label: "Print", icon: <Printer className="size-3.5" />, onSelect: () => window.print() },
-          ]} />
+          ]} /></>
         } />
       <PageBody className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
           <Panel className="flex flex-col">
             <div className="flex flex-col gap-2 border-b border-line p-3">
               <Input icon={Search} placeholder="Search findings…" value={q} onChange={(e) => setQ(e.target.value)} />
-              <Segmented size="xs" value={sev} onChange={setSev} options={[{ value: "all", label: "All" }, { value: "critical", label: "Critical" }, { value: "high", label: "High" }, { value: "medium", label: "Medium" }, { value: "low", label: "Low" }]} />
+              <div className="overflow-x-auto"><Segmented size="xs" value={sev} onChange={setSev} options={[{ value: "all", label: "All" }, { value: "critical", label: "Critical" }, { value: "high", label: "High" }, { value: "medium", label: "Medium" }, { value: "low", label: "Low" }]} /></div>
             </div>
             <ul className="divide-y divide-line">
               {list.map((x) => (
@@ -70,6 +75,8 @@ export function Reports() {
           </Panel>
         </div>
 
+        {!demo && <GeneratedReport />}
+        {demo && <DemoGate title="Report preview" reason="The preview aggregates demo experiments.">
         <Panel className="overflow-hidden">
           <PanelHeader title="Report preview" icon={FileText} meta="Experiment summary · draft" actions={<Badge tone="warn">contains demo data</Badge>} />
           <div className="bg-surface-2 p-4 md:p-8">
@@ -107,6 +114,7 @@ export function Reports() {
             </article>
           </div>
         </Panel>
+        </DemoGate>}
       </PageBody>
     </>
   );
